@@ -366,6 +366,6 @@ contact:
   mapmyvisitors_id : "-8ig73YyDJnsw6b_ZeCXjTjJIw49kReqqUnyOXo_-bQ"
   # Guestbook: Supabase project URL and anon/publishable key (Settings -> API). Run _tools/guestbook.sql once.
   # Empty = guestbook hidden. Approve posts in Table Editor -> guestbook -> approved = true.
-  supabase_url     : ""
-  supabase_key     : ""
+  supabase_url     : "https://zwyychnkvpgyjhsoamse.supabase.co"
+  supabase_key     : "sb_publishable_CsKBRiSth8mpZRWJGNWjWQ_UzG6ulVC"
   topics           : ["General", "Compute", "Memory (SliceMoE / ELMoE-3D)", "LaFlash", "FlashX", "Robotics"]
