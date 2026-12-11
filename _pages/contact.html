@@ -7,22 +7,20 @@ author_profile: true
 {% assign c = site.contact %}
 <div class="rs-page ct-page">
 
-<form class="ct-form" id="ct-form"
-  data-action="{{ c.form_action }}"
-  data-f-name="{{ c.form_name }}" data-f-email="{{ c.form_email }}" data-f-message="{{ c.form_message }}"
-  data-mailto="{{ site.author.email }}">
-  <div class="ct-row">
-    <input type="text" name="name" placeholder="Name" required>
-    <input type="email" name="email" placeholder="Email (optional)">
-  </div>
-  <textarea name="message" rows="5" placeholder="Message" required></textarea>
-  <div class="ct-foot"><button type="submit">Send</button><span class="ct-status" aria-live="polite"></span></div>
-</form>
-
-<section class="ct-thread" id="ct-thread" data-csv="{{ c.discussion_csv }}" hidden>
-  <h2>Discussion</h2>
-  <ol class="ct-list"></ol>
+{% if c.supabase_url and c.supabase_url != "" %}
+<section class="gb" id="guestbook" data-url="{{ c.supabase_url }}" data-key="{{ c.supabase_key }}" data-topics="{{ c.topics | join: '|' }}">
+  <form class="gb-form gb-main">
+    <div class="gb-row">
+      <input type="text" name="name" placeholder="Name" maxlength="40" required>
+      <select name="topic"></select>
+    </div>
+    <textarea name="message" rows="4" placeholder="Leave a comment" maxlength="2000" required></textarea>
+    <input type="text" name="website" class="gb-hp" tabindex="-1" autocomplete="off">
+    <div class="gb-foot"><button type="submit">Post</button><span class="gb-status" aria-live="polite"></span></div>
+  </form>
+  <ol class="gb-list"></ol>
 </section>
+{% endif %}
 
 {% if c.mapmyvisitors_id and c.mapmyvisitors_id != "" %}
 <section class="ct-visitors">
@@ -32,4 +30,4 @@ author_profile: true
 {% endif %}
 
 </div>
-<script src="{{ base_path }}/assets/js/contact.js"></script>
+<script src="{{ base_path }}/assets/js/guestbook.js"></script>
