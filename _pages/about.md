@@ -13,16 +13,14 @@ I received my B.S. (2024) and M.S. (2026) degrees in Electrical Engineering from
 
 ## Research Interest
 
-My research focuses on **digital accelerators** and **hardware–algorithm co-design** for generative AI, from silicon-verified NPU datapaths to the memory systems that feed them. Four thrusts:
+My research focuses on **digital accelerators** and **hardware–algorithm co-design** for generative AI, from silicon-verified NPU datapaths to the memory systems that feed them.
 
 <div class="rs-glance">
-  <a class="rs-gl" style="--bg:#333333;--fg:#fff" href="/research/rotation/"><b>① Compute</b>Low-bit, integer-only NPU datapaths<span>LightRot · GyRot · Revolver · SeVeDo</span></a>
-  <a class="rs-gl" style="--bg:#7f7f7f;--fg:#fff" href="/research/slicemoe/"><b>② Memory</b>Elastic MoE across DRAM, Flash, 3D memory<span>SliceMoE · ELMoE-3D</span></a>
+  <a class="rs-gl" style="--bg:#d9d9d9" href="/research/rotation/"><b>① Compute</b>Low-bit, integer-only NPU datapaths<span>LightRot · GyRot · Revolver · SeVeDo</span></a>
+  <a class="rs-gl" style="--bg:#d9d9d9" href="/research/slicemoe/"><b>② Memory</b>Elastic MoE across DRAM, Flash, 3D memory<span>SliceMoE · ELMoE-3D</span></a>
   <a class="rs-gl" style="--bg:#d9d9d9" href="/research/laflash/"><b>③ Agentic AI</b>Flash as memory for coding agents<span>LaFlash</span></a>
-  <a class="rs-gl" style="--bg:#f2f2f2" href="/research/flashx/"><b>④ Robotics</b>Memory &amp; chips for embodied AI<span>FlashX · upcoming SoC</span></a>
+  <a class="rs-gl" style="--bg:#d9d9d9" href="/research/flashx/"><b>④ Robotics</b>Memory &amp; chips for embodied AI<span>FlashX · upcoming SoC</span></a>
 </div>
-
-**[See each project in one animated figure →](/research/)**
 
 Looking forward, I am interested in extending this holistic approach to accelerate emerging AI workloads, such as agents and robots, at scale in deployable systems.
 
@@ -38,7 +36,7 @@ Thank you for taking an interest in my journey — more to come.
   <div class="news-row">
     <div class="news-date">2026.11</div>
     <div class="news-emo">📄</div>
-    <div class="news-text">Released <em>"LaFlash"</em> (with Stanford) and <em>"FlashX"</em> on arXiv. See the <a href="/research/">research page</a>.</div>
+    <div class="news-text">Released <em>"LaFlash"</em> and <em>"FlashX"</em> on arXiv. See the <a href="/research/">research page</a>.</div>
   </div>
 
   <div class="news-row">

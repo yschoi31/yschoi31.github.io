@@ -14,6 +14,9 @@ main:
   - title: "Publications"
     url: /publications/
 
+  - title: "Contact"
+    url: /contact/
+
   - title: "CV"
     url: /files/YuseonChoi_CV.pdf
 

@@ -25,11 +25,11 @@ author:
   avatar           : "profile.png"
   name             : "Yuseon Choi"
   pronouns         : # example: "she/her"  
-  bio              : "Researcher at GIST\nDigital Accelerator"
+  bio              : "Researcher at GIST<br>AI Accelerator"
   location         : "Gwangju, South Korea"
   employer         : "GIST"
   uri              : # URL
-  email            : "yuseon.choi@kaist.ac.kr" 
+  email            : "yvseon.choi@gmail.com" 
 
   # Academic websites
   academia         : # URL
@@ -358,3 +358,14 @@ compress_html:
   clippings: all
   ignore:
     envs: development
+
+# Contact page (/contact/)
+contact:
+  # Visitor map: sign up at https://clustrmaps.com, add this site, choose the "Map" widget,
+  # and paste the value after "d=" in its script URL here. Empty = map section hidden.
+  clustrmaps_id    : ""
+  # Discussion board: giscus over GitHub Discussions (install https://github.com/apps/giscus on this repo).
+  giscus_repo      : "yschoi31/yschoi31.github.io"
+  giscus_repo_id   : "R_kgDOQvA-SQ"
+  giscus_category  : "Announcements"
+  giscus_category_id: "DIC_kwDOQvA-Sc4DNM0-"

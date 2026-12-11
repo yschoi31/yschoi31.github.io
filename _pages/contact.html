@@ -1,0 +1,46 @@
+---
+layout: single
+title: "Contact"
+permalink: /contact/
+author_profile: true
+---
+{% assign c = site.contact %}
+<div class="rs-page ct-page">
+
+<p class="rs-concept">Questions about my research, collaboration ideas, or Ph.D. opportunities are always welcome.</p>
+
+<div class="ct-cards">
+  <a class="ct-card" href="mailto:{{ site.author.email }}"><b>Email</b><span>{{ site.author.email }}</span></a>
+  <a class="ct-card" href="{{ site.author.googlescholar }}"><b>Google Scholar</b><span>Publications &amp; citations</span></a>
+  <a class="ct-card" href="{{ base_path }}/files/YuseonChoi_CV.pdf"><b>CV</b><span>PDF</span></a>
+</div>
+
+<h2 id="discussion">Research discussion</h2>
+<p class="ct-note">Leave a question or comment about any project below — sign in with GitHub to post. Threads are public and live in this site’s <a href="https://github.com/{{ c.giscus_repo }}/discussions">GitHub Discussions</a>.</p>
+<div class="ct-giscus">
+<script src="https://giscus.app/client.js"
+  data-repo="{{ c.giscus_repo }}"
+  data-repo-id="{{ c.giscus_repo_id }}"
+  data-category="{{ c.giscus_category }}"
+  data-category-id="{{ c.giscus_category_id }}"
+  data-mapping="specific"
+  data-term="Research discussion"
+  data-strict="1"
+  data-reactions-enabled="1"
+  data-emit-metadata="0"
+  data-input-position="top"
+  data-theme="light"
+  data-lang="en"
+  data-loading="lazy"
+  crossorigin="anonymous"
+  async></script>
+</div>
+
+{% if c.clustrmaps_id and c.clustrmaps_id != "" %}
+<h2 id="visitors">Visitors</h2>
+<div class="ct-map">
+<script type="text/javascript" id="clstr_globe" src="//clustrmaps.com/globe.js?d={{ c.clustrmaps_id }}"></script>
+</div>
+{% endif %}
+
+</div>
