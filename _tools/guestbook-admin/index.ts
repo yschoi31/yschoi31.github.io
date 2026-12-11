@@ -12,11 +12,15 @@ const RESEND = Deno.env.get("RESEND_API_KEY") ?? "";
 const SECRET = Deno.env.get("ADMIN_SECRET") ?? "";
 const MAX_MAILS_PER_HOUR = 20;
 
-const db = createClient(
-  Deno.env.get("SUPABASE_URL")!,
-  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-  { auth: { persistSession: false } },
-);
+function serviceKey(): string {
+  const legacy = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (legacy) return legacy;
+  try {
+    const keys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
+    return keys.default ?? Object.values(keys)[0] ?? "";
+  } catch { return ""; }
+}
+const db = createClient(Deno.env.get("SUPABASE_URL")!, serviceKey(), { auth: { persistSession: false } });
 
 const CORS = {
   "Access-Control-Allow-Origin": SITE,
