@@ -452,3 +452,4 @@ a.rs-gl span { display: block; margin-top: 0.35rem; font-size: 0.9em; opacity: 0
   #mapmyvisitors-widget, a#mapmyvisitors-widget { margin: 0 !important; }
 }
 @media (max-width: 760px) { .ct-form .ct-row { grid-template-columns: 1fr; } }
+.ct-thread[hidden] { display: none !important; }
