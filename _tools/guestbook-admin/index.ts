@@ -46,9 +46,9 @@ async function verify(id: number, t: string): Promise<boolean> {
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 
 async function notify(id: number) {
-  const { data: row } = await db.from("guestbook").select("*").eq("id", id).maybeSingle();
+  const { data: row, error: dbErr } = await db.from("guestbook").select("*").eq("id", id).maybeSingle();
+  if (dbErr) return json({ ok: false, error: "db: " + dbErr.message }, 500);
   if (!row || row.notified || row.is_owner) return json({ ok: true, skipped: true });
-  await db.from("guestbook").update({ notified: true }).eq("id", id);
 
   const since = new Date(Date.now() - 3600_000).toISOString();
   const { count } = await db.from("guestbook").select("id", { count: "exact", head: true }).eq("notified", true).gte("created_at", since);
@@ -79,7 +79,9 @@ async function notify(id: number) {
       ...(row.email ? { reply_to: row.email } : {}),
     }),
   });
-  return json({ ok: r.ok });
+  if (!r.ok) return json({ ok: false, error: "resend: " + (await r.text()).slice(0, 300) }, 502);
+  await db.from("guestbook").update({ notified: true }).eq("id", id);
+  return json({ ok: true });
 }
 
 Deno.serve(async (req) => {
@@ -87,6 +89,17 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "method" }, 405);
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return json({ error: "bad json" }, 400); }
+
+  if (body.action === "health") {
+    const { count, error } = await db.from("guestbook").select("id", { count: "exact", head: true });
+    return json({
+      db: error ? "error: " + error.message : `ok (${count} rows)`,
+      service_key: serviceKey() ? "set" : "missing",
+      resend_key: RESEND ? (RESEND.startsWith("re_") ? "set" : "set (unexpected format)") : "missing",
+      owner_email: OWNER_EMAIL ? "set" : "missing",
+      admin_secret: SECRET ? "set" : "missing",
+    });
+  }
 
   const id = Number(body.id);
   if (!Number.isInteger(id) || id <= 0) return json({ error: "bad id" }, 400);
