@@ -28,3 +28,7 @@ grant insert (parent_id, topic, name, message) on public.guestbook to anon;
 -- Added later: optional private email (stored, never readable by visitors).
 alter table public.guestbook add column if not exists email text check (email is null or char_length(email) <= 120);
 grant insert (email) on public.guestbook to anon;
+
+-- New Supabase projects don't grant tables to service_role automatically; the Edge Function needs these.
+grant select, insert, update, delete on public.guestbook to service_role;
+grant usage, select on all sequences in schema public to service_role;
