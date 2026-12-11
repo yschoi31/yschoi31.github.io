@@ -26,10 +26,6 @@ author_profile: true
   <h2>Visitors</h2>
   <div class="vm" id="vm" data-domain="{{ site.url | remove: 'https://' | remove: 'http://' }}" data-centroids="{{ base_path }}/assets/data/country-centroids.json">
     <div class="vm-map">{% include worldmap.svg %}<div class="vm-head">Loading…</div><div class="vm-tip" hidden></div></div>
-    <div class="vm-lists">
-      <div hidden><h3>Top countries</h3><ol class="vm-countries"></ol></div>
-      <div hidden><h3>Referrers</h3><ol class="vm-refs"></ol></div>
-    </div>
   </div>
 </section>
 <script src="{{ base_path }}/assets/js/visitor-map.js"></script>
