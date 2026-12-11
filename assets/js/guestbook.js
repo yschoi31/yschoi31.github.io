@@ -4,7 +4,6 @@
   if (!gb) return;
   var base = gb.dataset.url.replace(/\/+$/, '') + '/rest/v1/guestbook';
   var key = gb.dataset.key;
-  var topics = (gb.dataset.topics || '').split('|').filter(Boolean);
   var list = gb.querySelector('.gb-list');
   var MAX_DEPTH = 3;
 
@@ -28,14 +27,19 @@
   function post(form, parentId) {
     var status = form.querySelector('.gb-status');
     var btn = form.querySelector('button[type=submit]');
+    var as = form.elements.as, nameIn = form.elements.name;
+    as.addEventListener('change', function () {
+      var named = as.value === 'name';
+      nameIn.hidden = !named; nameIn.required = named;
+      if (named) nameIn.focus();
+    });
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       if (form.elements.website && form.elements.website.value) return;
       var body = {
-        name: form.elements.name.value.trim(),
+        name: as.value === 'name' ? nameIn.value.trim() : 'Anonymous',
         message: form.elements.message.value.trim(),
-        parent_id: parentId || null,
-        topic: (!parentId && form.elements.topic && form.elements.topic.value) || null
+        parent_id: parentId || null
       };
       if (!body.name || !body.message) return;
       btn.disabled = true;
@@ -53,7 +57,7 @@
 
   function replyForm(parentId) {
     var f = el('form', 'gb-form gb-reply');
-    f.innerHTML = '<input type="text" name="name" placeholder="Name" maxlength="40" required>' +
+    f.innerHTML = '<div class="gb-row"><select name="as"><option value="anon">Anonymous</option><option value="name">Name</option></select><input type="text" name="name" placeholder="Your name" maxlength="40" hidden></div>' +
       '<textarea name="message" rows="3" placeholder="Reply" maxlength="2000" required></textarea>' +
       '<input type="text" name="website" class="gb-hp" tabindex="-1" autocomplete="off">' +
       '<div class="gb-foot"><button type="submit">Reply</button><button type="button" class="gb-cancel">Cancel</button><span class="gb-status" aria-live="polite"></span></div>';
@@ -67,7 +71,6 @@
     var meta = el('div', 'gb-meta');
     meta.appendChild(el('b', '', node.name));
     if (node.is_owner) meta.appendChild(el('span', 'gb-badge', 'author'));
-    if (node.topic && !node.parent_id) meta.appendChild(el('span', 'gb-topic', node.topic));
     meta.appendChild(el('span', 'gb-date', fmtDate(node.created_at)));
     li.appendChild(meta);
     li.appendChild(el('p', 'gb-msg', node.message));
@@ -78,7 +81,7 @@
       if (open) { open.remove(); return; }
       var f = replyForm(node.id);
       li.insertBefore(f, li.querySelector(':scope > .gb-children'));
-      f.elements.name.focus();
+      f.elements.message.focus();
     });
     li.appendChild(act);
     var kids = el('ol', 'gb-children' + (depth >= MAX_DEPTH ? ' gb-flat' : ''));
@@ -87,13 +90,9 @@
     return li;
   }
 
-  var sel = gb.querySelector('.gb-main select[name=topic]');
-  if (topics.length) {
-    topics.forEach(function (t, i) { var o = el('option', '', t); o.value = i ? t : ''; sel.appendChild(o); });
-  } else sel.remove();
   post(gb.querySelector('.gb-main'), null);
 
-  fetch(base + '?select=id,created_at,parent_id,topic,name,message,is_owner&order=created_at.asc', { headers: headers({}) })
+  fetch(base + '?select=id,created_at,parent_id,name,message,is_owner&order=created_at.asc', { headers: headers({}) })
     .then(function (r) { return r.ok ? r.json() : []; })
     .then(function (rows) {
       var byId = {}, roots = [];
