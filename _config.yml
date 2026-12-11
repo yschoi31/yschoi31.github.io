@@ -364,8 +364,11 @@ contact:
   # Visitor map: sign up at https://mapmyvisitors.com, add this site, and paste the value
   # after "d=" in the widget script URL here. Empty = map section hidden.
   mapmyvisitors_id : "-8ig73YyDJnsw6b_ZeCXjTjJIw49kReqqUnyOXo_-bQ"
-  # Discussion board: giscus over GitHub Discussions (install https://github.com/apps/giscus on this repo).
-  giscus_repo      : "yschoi31/yschoi31.github.io"
-  giscus_repo_id   : "R_kgDOQvA-SQ"
-  giscus_category  : "Announcements"
-  giscus_category_id: "DIC_kwDOQvA-Sc4DNM0-"
+  # Message form: a Google Form. form_action = ".../formResponse" URL; form_* = its entry IDs.
+  # Empty form_action = the Send button opens the visitor's email app instead.
+  form_action      : ""
+  form_name        : ""
+  form_email       : ""
+  form_message     : ""
+  # Approved messages: "Publish to web" CSV of the sheet tab with columns Date, Name, Message, Reply.
+  discussion_csv   : ""

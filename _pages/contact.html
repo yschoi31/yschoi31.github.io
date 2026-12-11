@@ -7,57 +7,29 @@ author_profile: true
 {% assign c = site.contact %}
 <div class="rs-page ct-page">
 
-<p class="rs-concept">Questions about my research, collaboration ideas, or Ph.D. opportunities are always welcome.</p>
-
-<div class="ct-cards">
-  <a class="ct-card" href="mailto:{{ site.author.email }}"><b>Email</b><span>{{ site.author.email }}</span></a>
-  <a class="ct-card" href="{{ site.author.googlescholar }}"><b>Google Scholar</b><span>Publications &amp; citations</span></a>
-  <a class="ct-card" href="{{ base_path }}/files/YuseonChoi_CV.pdf"><b>CV</b><span>PDF</span></a>
-</div>
-
-<h2 id="message">Leave a message</h2>
-<p class="ct-note">No account needed. Your message goes straight to my inbox; leave an email if you’d like a reply.</p>
-<form class="ct-form" action="https://formsubmit.co/{{ site.author.email }}" method="POST">
-  <input type="hidden" name="_subject" value="[yschoi31.github.io] New message">
-  <input type="hidden" name="_template" value="table">
-  <input type="hidden" name="_next" value="{{ site.url }}/contact/?sent=1#message">
-  <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
+<form class="ct-form" id="ct-form"
+  data-action="{{ c.form_action }}"
+  data-f-name="{{ c.form_name }}" data-f-email="{{ c.form_email }}" data-f-message="{{ c.form_message }}"
+  data-mailto="{{ site.author.email }}">
   <div class="ct-row">
     <input type="text" name="name" placeholder="Name" required>
     <input type="email" name="email" placeholder="Email (optional)">
   </div>
-  <textarea name="message" rows="5" placeholder="Question or comment about my research" required></textarea>
-  <button type="submit">Send</button>
-  <p class="ct-sent" hidden>Thanks, your message was sent.</p>
+  <textarea name="message" rows="5" placeholder="Message" required></textarea>
+  <div class="ct-foot"><button type="submit">Send</button><span class="ct-status" aria-live="polite"></span></div>
 </form>
-<script>if(location.search.indexOf('sent=1')>-1){document.querySelector('.ct-sent').hidden=false;}</script>
 
-<h2 id="discussion">Public discussion</h2>
-<p class="ct-note">Or start a public thread (GitHub sign-in). Threads live in this site’s <a href="https://github.com/{{ c.giscus_repo }}/discussions">GitHub Discussions</a>.</p>
-<div class="ct-giscus">
-<script src="https://giscus.app/client.js"
-  data-repo="{{ c.giscus_repo }}"
-  data-repo-id="{{ c.giscus_repo_id }}"
-  data-category="{{ c.giscus_category }}"
-  data-category-id="{{ c.giscus_category_id }}"
-  data-mapping="specific"
-  data-term="Research discussion"
-  data-strict="1"
-  data-reactions-enabled="1"
-  data-emit-metadata="0"
-  data-input-position="top"
-  data-theme="light"
-  data-lang="en"
-  data-loading="lazy"
-  crossorigin="anonymous"
-  async></script>
-</div>
+<section class="ct-thread" id="ct-thread" data-csv="{{ c.discussion_csv }}" hidden>
+  <h2>Discussion</h2>
+  <ol class="ct-list"></ol>
+</section>
 
 {% if c.mapmyvisitors_id and c.mapmyvisitors_id != "" %}
-<h2 id="visitors">Visitors</h2>
-<div class="ct-map">
-<script type="text/javascript" id="mapmyvisitors" src="//mapmyvisitors.com/map.js?d={{ c.mapmyvisitors_id }}&cl=ffffff&w=320"></script>
-</div>
+<section class="ct-visitors">
+  <h2>Visitors</h2>
+  <div class="ct-map"><script type="text/javascript" id="mapmyvisitors" src="//mapmyvisitors.com/map.js?d={{ c.mapmyvisitors_id }}&cl=ffffff&w=300"></script></div>
+</section>
 {% endif %}
 
 </div>
+<script src="{{ base_path }}/assets/js/contact.js"></script>
