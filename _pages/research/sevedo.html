@@ -1,0 +1,28 @@
+---
+layout: single
+title: "SeVeDo"
+permalink: /research/sevedo/
+author_profile: false
+---
+{% include base_path %}
+<div class="rs-page">
+<div class="rs-eyebrow">① Compute</div>
+<p class="rs-sub">A Heterogeneous Transformer Accelerator for Low-Bit Inference via Hierarchical Group Quantization and SVD-Guided Mixed Precision</p>
+<div class="rs-meta"><span class="rs-badge acc">ISCAS 2026</span><span class="rs-badge role">1st author</span><span class="rs-links"><a href="https://arxiv.org/abs/2512.12930">arXiv</a></span></div>
+<div class="rs-authors"><u><b>Yuseon Choi</b></u>, Sangjin Kim, Jungjun Oh, Byeongcheol Kim, Hoi-Jun Yoo</div>
+
+<p class="rs-concept">Make SVD-based 4-bit transformers <b>hardware-friendly</b>: integer sums for the residual, high precision only where SVD says it matters.</p>
+
+{% include explainers/sevedo.html %}
+
+<div class="rs-psr">
+  <div class="p"><h4>Problem</h4><p>The low-rank path is 2.51% of operations but 46% of power; group quantization needs FP sums.</p></div>
+  <div class="s"><h4>Solution</h4><p>Hierarchical group quantization (shift-based sub-scales) and SVD-guided mixed precision.</p></div>
+  <div class="r"><h4>Result</h4><p><b>13.8 TOPS/W</b> peak in 28 nm; HGQ saves 36.1% energy.</p></div>
+</div>
+<p class="rs-role"><b>My role.</b> Proposed HGQ, SVD-MP, and the heterogeneous accelerator.</p>
+<details class="rs-figs"><summary>Figure from the paper</summary><figure><img src="{{ base_path }}/images/research/sevedo/architecture.png" alt="Overall architecture" loading="lazy"><figcaption>Overall architecture</figcaption></figure></details>
+
+<div class="rs-pager"><a href="{{ base_path }}/research/rotation/">← LightRot · GyRot · Revolver</a><a href="{{ base_path }}/research/">All research</a><a href="{{ base_path }}/research/slicemoe/">SliceMoE →</a></div>
+</div>
+<script src="{{ base_path }}/assets/js/storyboard.js"></script>

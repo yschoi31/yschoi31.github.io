@@ -1,0 +1,28 @@
+---
+layout: single
+title: "LaFlash"
+permalink: /research/laflash/
+author_profile: false
+---
+{% include base_path %}
+<div class="rs-page">
+<div class="rs-eyebrow">③ Agentic AI</div>
+<p class="rs-sub">Capacity-Driven Acceleration for Coding Agent Workflows via QLC-HBF</p>
+<div class="rs-meta"><span class="rs-badge sub">ISCA 2027 · submitted</span><span class="rs-badge role">1st author</span><span class="rs-badge role">with Stanford</span><span class="rs-links"><a href="https://arxiv.org/abs/2611.22746">arXiv</a></span></div>
+<div class="rs-authors"><u><b>Yuseon Choi</b></u>, Eunjong Lee, Sanghyeon Park, Seongyon Hong, Sangjin Kim*, Thierry Tambe*</div>
+
+<p class="rs-concept">Coding agents mostly <b>wait</b>, so spend memory capacity on keeping their state, not on a bigger batch.</p>
+
+{% include explainers/laflash.html %}
+
+<div class="rs-psr">
+  <div class="p"><h4>Problem</h4><p>Idle agents' KV caches (3.0–4.2× the active ones) get evicted and recomputed.</p></div>
+  <div class="s"><h4>Solution</h4><p>Retain them in QLC high-bandwidth flash, with page-aware placement and HBM write buffering.</p></div>
+  <div class="r"><h4>Result</h4><p><b>7.04×</b> throughput and <b>10.96×</b> energy efficiency vs. SLC-HBF.</p></div>
+</div>
+<p class="rs-role"><b>My role.</b> Proposed capacity-driven acceleration on QLC-HBF.</p>
+<details class="rs-figs"><summary>Figure from the paper</summary><figure><img src="{{ base_path }}/images/research/laflash/architecture.png" alt="Heterogeneous HBM–HBF system" loading="lazy"><figcaption>Heterogeneous HBM–HBF system</figcaption></figure></details>
+
+<div class="rs-pager"><a href="{{ base_path }}/research/elmoe-3d/">← ELMoE-3D</a><a href="{{ base_path }}/research/">All research</a><a href="{{ base_path }}/research/flashx/">FlashX →</a></div>
+</div>
+<script src="{{ base_path }}/assets/js/storyboard.js"></script>

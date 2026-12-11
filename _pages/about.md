@@ -7,18 +7,24 @@ redirect_from:
   - /about.html
 ---
 
-Hello, I'm **Yuseon Choi**, a researcher at [SYMPLE Lab](https://symplelab.com/), _GIST_. I work with Prof. [Sangjin Kim](https://scholar.google.com/citations?user=ScgPYbQAAAAJ&hl=en) and collaborate with Prof. [Thierry Tambe](https://thierrytambe.com/) at _Stanford University_ on memory-centric AI systems. And I am preparing for Ph.D. admission 2027 Fall.
+Hello, I'm **Yuseon Choi**, a researcher at [SYMPLE Lab](https://symplelab.com/), _GIST_. I work with Prof. [Sangjin Kim](https://scholar.google.com/citations?user=ScgPYbQAAAAJ&hl=en) and collaborate with Prof. [Thierry Tambe](https://thierrytambe.com/) at _Stanford University_ on memory-centric AI systems. And I am preparing for Ph.D. admission 2027 Fall. ([CV](/files/YuseonChoi_CV.pdf))
 
 I received my B.S. (2024) and M.S. (2026) degrees in Electrical Engineering from _KAIST_. As a master’s researcher at [SSL](https://ssl.kaist.ac.kr), advised by Prof. [Hoi-Jun Yoo](https://scholar.google.com/citations?user=92lpdnsAAAAJ&hl=en). Previously, I was a research intern at _Samsung Research_, advised by Former Fellow Prof. [Guyeon Wei](https://scholar.google.com/citations?user=IR0yJB8AAAAJ&hl=en), and served in the _Republic of Korea Marine Corps (ROKMC)_ for 1.5 years.
 
 ## Research Interest
 
-My research focuses on **digital accelerators** and **hardware–algorithm co-design** for generative AI. I have worked on efficient LLM inference across the stack, from architecture-level optimizations to silicon-verified implementation:
-- Quantization-driven, energy-efficient NPU design
-- System-level architecting for on-premises AI deployment
-- HBF-enabled acceleration for agentic AI and physical AI
+My research focuses on **digital accelerators** and **hardware–algorithm co-design** for generative AI, from silicon-verified NPU datapaths to the memory systems that feed them. Four thrusts:
 
-Looking forward, I am interested in extending this holistic approach to accelerate emerging AI workloads at scale in deployable systems.
+<div class="rs-glance">
+  <a class="rs-gl" style="--bg:#333333;--fg:#fff" href="/research/rotation/"><b>① Compute</b>Low-bit, integer-only NPU datapaths<span>LightRot · GyRot · Revolver · SeVeDo</span></a>
+  <a class="rs-gl" style="--bg:#7f7f7f;--fg:#fff" href="/research/slicemoe/"><b>② Memory</b>Elastic MoE across DRAM, Flash, 3D memory<span>SliceMoE · ELMoE-3D</span></a>
+  <a class="rs-gl" style="--bg:#d9d9d9" href="/research/laflash/"><b>③ Agentic AI</b>Flash as memory for coding agents<span>LaFlash</span></a>
+  <a class="rs-gl" style="--bg:#f2f2f2" href="/research/flashx/"><b>④ Robotics</b>Memory &amp; chips for embodied AI<span>FlashX · upcoming SoC</span></a>
+</div>
+
+**[See each project in one animated figure →](/research/)**
+
+Looking forward, I am interested in extending this holistic approach to accelerate emerging AI workloads, such as agents and robots, at scale in deployable systems.
 
 ## Vision
 
@@ -29,6 +35,12 @@ Thank you for taking an interest in my journey — more to come.
 ## News
 
 <div class="news-box news-table">
+  <div class="news-row">
+    <div class="news-date">2026.11</div>
+    <div class="news-emo">📄</div>
+    <div class="news-text">Released <em>"LaFlash"</em> (with Stanford) and <em>"FlashX"</em> on arXiv. See the <a href="/research/">research page</a>.</div>
+  </div>
+
   <div class="news-row">
     <div class="news-date">2026.11</div>
     <div class="news-emo">🎉</div>
@@ -107,6 +119,6 @@ Thank you for taking an interest in my journey — more to come.
 
 Feel free to reach out for research discussions or collaboration.
 
-Email: [yvseon.choi@gmail.com](yvseon.choi@gmail.com)
+Email: [yvseon.choi@gmail.com](mailto:yvseon.choi@gmail.com) · CV: [PDF](/files/YuseonChoi_CV.pdf)
 
 — Yuseon Choi

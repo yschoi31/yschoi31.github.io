@@ -1,0 +1,28 @@
+---
+layout: single
+title: "ELMoE-3D"
+permalink: /research/elmoe-3d/
+author_profile: false
+---
+{% include base_path %}
+<div class="rs-page">
+<div class="rs-eyebrow">② Memory</div>
+<p class="rs-sub">Leveraging Intrinsic Elasticity of MoE for Hybrid-Bonding-Enabled Self-Speculative Decoding in On-Premises Serving</p>
+<div class="rs-meta"><span class="rs-badge acc">HPCA 2027</span><span class="rs-badge role">1st author</span><span class="rs-links"><a href="https://arxiv.org/abs/2604.14626">arXiv</a></span></div>
+<div class="rs-authors"><u><b>Yuseon Choi</b></u>, Jingu Lee, Jungjun Oh, Sunjoo Whang, Byeongcheol Kim, Minsung Kim, Junhyuk Lee, Hoi-Jun Yoo, Sangjin Kim</div>
+
+<p class="rs-concept">The fast 3D-stacked memory holds the hot experts' <b>MSB slices</b>, a free draft model for speculative decoding.</p>
+
+{% include explainers/elmoe-3d.html %}
+
+<div class="rs-psr">
+  <div class="p"><h4>Problem</h4><p>MoE decoding is memory-bound, and hybrid-bonded memory is too small for a separate draft model.</p></div>
+  <div class="s"><h4>Solution</h4><p>Elastic self-speculative decoding along the expert and bit axes, with bit-nested quantization.</p></div>
+  <div class="r"><h4>Result</h4><p><b>6.6×</b> speedup and <b>4.4×</b> energy efficiency vs. naive MoE serving on an xPU.</p></div>
+</div>
+<p class="rs-role"><b>My role.</b> Proposed Elastic-SD and LSB-augmented bit-nested quantization; architected the HB-based system.</p>
+<details class="rs-figs"><summary>Figure from the paper</summary><figure><img src="{{ base_path }}/images/research/elmoe-3d/architecture.png" alt="Overall architecture" loading="lazy"><figcaption>Overall architecture</figcaption></figure></details>
+
+<div class="rs-pager"><a href="{{ base_path }}/research/slicemoe/">← SliceMoE</a><a href="{{ base_path }}/research/">All research</a><a href="{{ base_path }}/research/laflash/">LaFlash →</a></div>
+</div>
+<script src="{{ base_path }}/assets/js/storyboard.js"></script>

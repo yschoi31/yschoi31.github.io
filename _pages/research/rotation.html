@@ -1,0 +1,27 @@
+---
+layout: single
+title: "LightRot · GyRot · Revolver"
+permalink: /research/rotation/
+author_profile: false
+---
+{% include base_path %}
+<div class="rs-page">
+<div class="rs-eyebrow">① Compute</div>
+<p class="rs-sub">Rotation-based low-bit LLM quantization, co-designed with a fully-integer datapath</p>
+<div class="rs-meta"><span class="rs-badge acc">JETCAS'25</span><span class="rs-badge acc">HPCA'26</span><span class="rs-badge acc">ISSCC'26</span><span class="rs-badge acc">JSSC'26</span><span class="rs-badge role">2nd / 4th author</span><span class="rs-links"><a href="https://ieeexplore.ieee.org/abstract/document/10950449">LightRot</a><a href="https://doi.org/10.1109/JSSC.2026.3719388">Revolver</a></span></div>
+<div class="rs-authors">with Sangjin Kim, Jungjun Oh, Byeongcheol Kim, Gwangtae Park, Hoi-Jun Yoo</div>
+
+<p class="rs-concept">Let rotation and group quantization work <b>together</b>, so 4-bit LLMs run on a datapath with no floating point.</p>
+
+{% include explainers/rotation.html %}
+
+<div class="rs-psr">
+  <div class="p"><h4>Problem</h4><p>Activation outliers break INT4, and group quantization puts FP dequantization in every MAC.</p></div>
+  <div class="s"><h4>Solution</h4><p>Cheap local rotation plus outlier alignment, so outliers become offsets absorbed by the zero-point.</p></div>
+  <div class="r"><h4>Result</h4><p><b>SOTA INT4</b> accuracy on a fully-integer, multi-precision chip (Revolver, ISSCC'26).</p></div>
+</div>
+<p class="rs-role"><b>My role.</b> LightRot: proposed GLR and ODA · GyRot: proposed the main quantization scheme · Revolver: designed the multi-precision integer dequantization logic.</p>
+
+<div class="rs-pager"><a href="{{ base_path }}/research/flashx/">← FlashX</a><a href="{{ base_path }}/research/">All research</a><a href="{{ base_path }}/research/sevedo/">SeVeDo →</a></div>
+</div>
+<script src="{{ base_path }}/assets/js/storyboard.js"></script>

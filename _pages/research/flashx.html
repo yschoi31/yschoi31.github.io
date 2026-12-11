@@ -1,0 +1,27 @@
+---
+layout: single
+title: "FlashX"
+permalink: /research/flashx/
+author_profile: false
+---
+{% include base_path %}
+<div class="rs-page">
+<div class="rs-eyebrow">④ Robotics</div>
+<p class="rs-sub">Scaling Robotic Experience Reuse for Embodied Agents with CBA-Based NAND Flash</p>
+<div class="rs-meta"><span class="rs-badge sub">DAC 2027 · submitted</span><span class="rs-badge role">1st author</span></div>
+<div class="rs-authors"><u><b>Yuseon Choi</b></u>, Sanghyeon Park, Eunjong Lee, Hanseo Lee, Sangjin Kim</div>
+
+<p class="rs-concept">Robots act faster by reusing past experience, and FlashX keeps that memory <b>searchable inside flash</b>.</p>
+
+{% include explainers/flashx.html %}
+
+<div class="rs-psr">
+  <div class="p"><h4>Problem</h4><p>Warm-starting a policy saves denoising steps, but scanning a growing bank over PCIe erases the gain.</p></div>
+  <div class="s"><h4>Solution</h4><p>pSLC keys + per-plane compute-in-flash in CBA NAND, with clustering by robot joint state.</p></div>
+  <div class="r"><h4>Result</h4><p>Search runs where the data lives; results after review.</p></div>
+</div>
+<p class="rs-role"><b>My role.</b> Proposed the CBA-NAND experience-reuse system.</p>
+
+<div class="rs-pager"><a href="{{ base_path }}/research/laflash/">← LaFlash</a><a href="{{ base_path }}/research/">All research</a><a href="{{ base_path }}/research/rotation/">LightRot · GyRot · Revolver →</a></div>
+</div>
+<script src="{{ base_path }}/assets/js/storyboard.js"></script>

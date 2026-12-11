@@ -1,0 +1,28 @@
+---
+layout: single
+title: "SliceMoE"
+permalink: /research/slicemoe/
+author_profile: false
+---
+{% include base_path %}
+<div class="rs-page">
+<div class="rs-eyebrow">② Memory</div>
+<p class="rs-sub">Bit-Sliced Expert Caching under Miss-Rate Constraints for Efficient MoE Inference</p>
+<div class="rs-meta"><span class="rs-badge acc">DAC 2026</span><span class="rs-badge role">1st author</span><span class="rs-links"><a href="https://arxiv.org/abs/2512.12990">arXiv</a></span></div>
+<div class="rs-authors"><u><b>Yuseon Choi</b></u>, Sangjin Kim, Jungjun Oh, Gwangtae Park, Byeongcheol Kim, Hoi-Jun Yoo</div>
+
+<p class="rs-concept">Cache <b>bit-slices</b> of experts instead of whole experts, so on-device MoE rarely touches Flash.</p>
+
+{% include explainers/slicemoe.html %}
+
+<div class="rs-psr">
+  <div class="p"><h4>Problem</h4><p>DRAM fits only a few experts; each Flash miss is ~10× slower and >50× more energy.</p></div>
+  <div class="s"><h4>Solution</h4><p>MSB/LSB slice caching (DBSC) + calibration-free Asymmetric Matryoshka Quantization (AMAT).</p></div>
+  <div class="r"><h4>Result</h4><p>Up to <b>2.37×</b> lower decode energy and <b>1.81×</b> faster, near high-bit accuracy.</p></div>
+</div>
+<p class="rs-role"><b>My role.</b> Proposed bit-sliced expert caching and AMAT.</p>
+<details class="rs-figs"><summary>Figure from the paper</summary><figure><img src="{{ base_path }}/images/research/slicemoe/dbsc.png" alt="Conventional vs. dynamic bit-sliced caching" loading="lazy"><figcaption>Conventional vs. dynamic bit-sliced caching</figcaption></figure></details>
+
+<div class="rs-pager"><a href="{{ base_path }}/research/sevedo/">← SeVeDo</a><a href="{{ base_path }}/research/">All research</a><a href="{{ base_path }}/research/elmoe-3d/">ELMoE-3D →</a></div>
+</div>
+<script src="{{ base_path }}/assets/js/storyboard.js"></script>
