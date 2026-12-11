@@ -433,3 +433,19 @@ a.ct-card {
 .ct-giscus { margin: 1em 0 2.5em; }
 .ct-map { display: flex; justify-content: center; margin: 1em 0 2em; }
 @media (max-width: 760px) { .ct-cards { grid-template-columns: 1fr; } }
+.ct-form {
+  margin: 1em 0 2.5em;
+  input[type=text], input[type=email], textarea {
+    width: 100%; box-sizing: border-box; padding: 0.6em 0.8em; margin: 0 0 0.6em;
+    border: 1px solid #bfbfbf; border-radius: 4px; background: #fff; font: inherit; font-size: 0.85em; color: #333;
+    &:focus { outline: none; border-color: #0a6bd8; box-shadow: 0 0 0 2px #c9e1fc; }
+  }
+  .ct-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6em; }
+  button {
+    background: #0a6bd8; color: #fff; border: 0; border-radius: 4px; padding: 0.55em 1.6em;
+    font-size: 0.85em; font-weight: 600; cursor: pointer;
+    &:hover { background: #06468c; }
+  }
+  .ct-sent { color: #0a6bd8; font-size: 0.85em; margin-top: 0.6em; }
+}
+@media (max-width: 760px) { .ct-form .ct-row { grid-template-columns: 1fr; } }
