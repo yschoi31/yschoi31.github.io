@@ -36,10 +36,10 @@ author_profile: true
   async></script>
 </div>
 
-{% if c.clustrmaps_id and c.clustrmaps_id != "" %}
+{% if c.mapmyvisitors_id and c.mapmyvisitors_id != "" %}
 <h2 id="visitors">Visitors</h2>
 <div class="ct-map">
-<script type="text/javascript" id="clstr_globe" src="//clustrmaps.com/globe.js?d={{ c.clustrmaps_id }}"></script>
+<script type="text/javascript" id="mapmyvisitors" src="//mapmyvisitors.com/map.js?d={{ c.mapmyvisitors_id }}&cl=ffffff&w=a"></script>
 </div>
 {% endif %}
 

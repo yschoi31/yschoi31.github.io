@@ -361,9 +361,9 @@ compress_html:
 
 # Contact page (/contact/)
 contact:
-  # Visitor map: sign up at https://clustrmaps.com, add this site, choose the "Map" widget,
-  # and paste the value after "d=" in its script URL here. Empty = map section hidden.
-  clustrmaps_id    : ""
+  # Visitor map: sign up at https://mapmyvisitors.com, add this site, and paste the value
+  # after "d=" in the widget script URL here. Empty = map section hidden.
+  mapmyvisitors_id : ""
   # Discussion board: giscus over GitHub Discussions (install https://github.com/apps/giscus on this repo).
   giscus_repo      : "yschoi31/yschoi31.github.io"
   giscus_repo_id   : "R_kgDOQvA-SQ"
