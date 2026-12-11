@@ -7,7 +7,7 @@ author_profile: true
 {% include base_path %}
 <div class="rs-page">
 
-<p class="rs-lead">I co-design AI hardware with <b>where the data lives</b>, from integer datapaths to memory and flash, for LLMs, agents, and robots.</p>
+<p class="rs-lead">I work on AI accelerators and memory systems for LLMs, AI agents, and robots.</p>
 
 <div class="rs-map">
   <div class="rs-layer rs-l1"><div class="lv">① Compute<small>low-bit NPU datapaths</small></div><div class="chips">
@@ -26,16 +26,16 @@ author_profile: true
 
 <section class="rs-thrust">
 <h2><span class="n">①</span> Compute</h2>
-<p class="one">Quantization that keeps the datapath integer.</p>
+<p class="one">Low-bit quantization and integer-only NPU datapaths.</p>
 <div class="rs-cards">
   <a class="rs-card" href="{{ base_path }}/research/rotation/">
     <span class="rs-thumb"><img src="{{ base_path }}/images/research/thumbs/rotation.png" alt="LightRot · GyRot · Revolver"></span>
-    <div class="body"><div class="ttl">LightRot · GyRot · Revolver</div><div class="what">Rotation × group quantization → INT-only MACs, on silicon.</div>
+    <div class="body"><div class="ttl">LightRot · GyRot · Revolver</div><div class="what">Rotation-based 4-bit LLM quantization on an integer-only datapath.</div>
       <div class="meta"><span class="rs-badge acc">HPCA’26</span><span class="rs-badge acc">ISSCC’26</span><span class="rs-badge role">2nd / 4th</span></div><div class="res"><b>SOTA INT4</b> on a fully-integer chip</div></div>
   </a>
   <a class="rs-card" href="{{ base_path }}/research/sevedo/">
     <span class="rs-thumb"><img src="{{ base_path }}/images/research/thumbs/sevedo.png" alt="SeVeDo"></span>
-    <div class="body"><div class="ttl">SeVeDo</div><div class="what">SVD-based 4-bit transformers made hardware-friendly.</div>
+    <div class="body"><div class="ttl">SeVeDo</div><div class="what">Accelerator for SVD-based 4-bit transformers.</div>
       <div class="meta"><span class="rs-badge acc">ISCAS’26</span><span class="rs-badge role">1st author</span></div><div class="res"><b>13.8 TOPS/W</b> peak, 28 nm</div></div>
   </a>
 </div>
@@ -44,16 +44,16 @@ author_profile: true
 
 <section class="rs-thrust">
 <h2><span class="n">②</span> Memory</h2>
-<p class="one">MoE is elastic in experts and bits, so I decide what each memory level holds.</p>
+<p class="one">MoE inference across DRAM, Flash, and 3D-stacked memory.</p>
 <div class="rs-cards">
   <a class="rs-card" href="{{ base_path }}/research/slicemoe/">
     <span class="rs-thumb"><img src="{{ base_path }}/images/research/thumbs/slicemoe.png" alt="SliceMoE"></span>
-    <div class="body"><div class="ttl">SliceMoE</div><div class="what">Cache expert bit-slices, not whole experts.</div>
+    <div class="body"><div class="ttl">SliceMoE</div><div class="what">Bit-sliced expert caching for on-device MoE.</div>
       <div class="meta"><span class="rs-badge acc">DAC’26</span><span class="rs-badge role">1st author</span></div><div class="res"><b>2.37×</b> lower energy</div></div>
   </a>
   <a class="rs-card" href="{{ base_path }}/research/elmoe-3d/">
     <span class="rs-thumb"><img src="{{ base_path }}/images/research/thumbs/elmoe-3d.png" alt="ELMoE-3D"></span>
-    <div class="body"><div class="ttl">ELMoE-3D</div><div class="what">Hot experts’ MSB slices in 3D memory = a free draft model.</div>
+    <div class="body"><div class="ttl">ELMoE-3D</div><div class="what">Self-speculative MoE decoding on hybrid-bonded 3D memory.</div>
       <div class="meta"><span class="rs-badge acc">HPCA’27</span><span class="rs-badge role">1st author</span></div><div class="res"><b>6.6×</b> speedup</div></div>
   </a>
 </div>
@@ -61,11 +61,11 @@ author_profile: true
 
 <section class="rs-thrust">
 <h2><span class="n">③</span> Agentic AI</h2>
-<p class="one">Agents are stateful; capacity, not batch size, sets their speed.</p>
+<p class="one">Flash-based memory for coding-agent workloads.</p>
 <div class="rs-cards">
   <a class="rs-card" href="{{ base_path }}/research/laflash/">
     <span class="rs-thumb"><img src="{{ base_path }}/images/research/thumbs/laflash.png" alt="LaFlash"></span>
-    <div class="body"><div class="ttl">LaFlash</div><div class="what">Keep idle coding agents’ KV caches in QLC high-bandwidth flash.</div>
+    <div class="body"><div class="ttl">LaFlash</div><div class="what">QLC high-bandwidth flash for coding-agent KV caches.</div>
       <div class="meta"><span class="rs-badge sub">ISCA’27 submitted</span><span class="rs-badge role">1st author</span></div><div class="res"><b>7.04×</b> throughput</div></div>
   </a>
 </div>
@@ -73,12 +73,12 @@ author_profile: true
 
 <section class="rs-thrust">
 <h2><span class="n">④</span> Robotics</h2>
-<p class="one">Robots that remember, and chips that let them act in real time.</p>
+<p class="one">Memory systems and SoCs for embodied AI.</p>
 <div class="rs-cards">
   <a class="rs-card" href="{{ base_path }}/research/flashx/">
     <span class="rs-thumb"><img src="{{ base_path }}/images/research/thumbs/flashx.png" alt="FlashX"></span>
-    <div class="body"><div class="ttl">FlashX</div><div class="what">Search a robot’s lifetime of experience inside NAND flash.</div>
-      <div class="meta"><span class="rs-badge sub">DAC’27 submitted</span><span class="rs-badge role">1st author</span></div><div class="res">In-flash search; results after review</div></div>
+    <div class="body"><div class="ttl">FlashX</div><div class="what">In-flash retrieval of robot experience on CBA NAND.</div>
+      <div class="meta"><span class="rs-badge sub">DAC’27 submitted</span><span class="rs-badge role">1st author</span></div><div class="res">Under review</div></div>
   </a>
   <div class="rs-upcoming"><div class="ttl">Upcoming</div><ul>
     <li><b>Embodied AI SoC</b>: designing and taping out a custom chip for real-time robot control.</li>
