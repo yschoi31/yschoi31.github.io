@@ -1,0 +1,26 @@
+---
+layout: single
+title: "Guestbook"
+permalink: /contact/manage/
+author_profile: false
+sitemap: false
+---
+<div class="rs-page ct-page gbm" id="gbm" data-fn="{{ site.contact.supabase_url }}/functions/v1/guestbook-admin">
+  <p class="gbm-status">Loading…</p>
+  <div class="gbm-body" hidden>
+    <div class="gbm-parent"></div>
+    <div class="gbm-item"><div class="gb-meta"><b class="gbm-name"></b><span class="gbm-email"></span><span class="gb-date gbm-date"></span><span class="gbm-state"></span></div><p class="gb-msg gbm-msg"></p></div>
+    <div class="gbm-replies"></div>
+    <form class="gb-form gbm-form">
+      <textarea name="message" rows="5" placeholder="Your reply" maxlength="2000"></textarea>
+      <div class="gb-foot gbm-actions">
+        <button type="button" data-act="reply">Publish with reply</button>
+        <button type="button" data-act="publish" class="gb-cancel">Publish without reply</button>
+        <button type="button" data-act="mail" class="gb-cancel">Reply privately by email</button>
+        <button type="button" data-act="delete" class="gb-cancel gbm-del">Delete</button>
+      </div>
+      <p class="gb-status gbm-result" aria-live="polite"></p>
+    </form>
+  </div>
+</div>
+<script src="{{ base_path }}/assets/js/guestbook-manage.js"></script>

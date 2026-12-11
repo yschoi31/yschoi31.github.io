@@ -463,3 +463,10 @@ a.rs-gl span { display: block; margin-top: 0.35rem; font-size: 0.9em; opacity: 0
   margin: 0;
   #mapmyvisitors-widget, a#mapmyvisitors-widget { margin: 0 !important; }
 }
+.ct-intro { margin: 0 0 1em; color: #333; }
+.gbm-parent { border-left: 3px solid #d9d9d9; padding: 0.2em 0.8em; color: #7f7f7f; font-size: 0.85em; margin-bottom: 0.8em; white-space: pre-line; }
+.gbm-item { font-size: 0.9em; padding: 0.6em 0.9em; background: #f2f2f2; border-radius: 4px; }
+.gbm-email { color: #7f7f7f; }
+.gbm-state { font-size: 0.78em; border-radius: 3px; padding: 0 0.4em; &.on { background: #0a6bd8; color: #fff; } &.off { border: 1px solid #ee0000; color: #ee0000; } }
+.gbm-replies { margin: 0.6em 0 0 0.8em; font-size: 0.85em; color: #333; .gbm-reply { margin: 0.2em 0; } }
+.gbm-form { margin-top: 1em; .gbm-actions { flex-wrap: wrap; } button.gbm-del { color: #ee0000; } button:disabled { background: #f2f2f2; color: #bfbfbf; } }
