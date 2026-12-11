@@ -10,7 +10,7 @@ author_profile: true
 {% if c.supabase_url and c.supabase_url != "" %}
 <section class="gb" id="guestbook" data-url="{{ c.supabase_url }}" data-key="{{ c.supabase_key }}">
   <form class="gb-form gb-main">
-    <div class="gb-row"><select name="as"><option value="anon">Anonymous</option><option value="name">Name</option></select><input type="text" name="name" placeholder="Your name" maxlength="40" hidden></div>
+    <div class="gb-row"><select name="as"><option value="name">Name</option><option value="anon">Anonymous</option></select><input type="text" name="name" placeholder="Your name" maxlength="40" required><input type="email" name="email" placeholder="Email (not shown)" maxlength="120"></div>
     <textarea name="message" rows="4" placeholder="Leave a comment" maxlength="2000" required></textarea>
     <input type="text" name="website" class="gb-hp" tabindex="-1" autocomplete="off">
     <div class="gb-foot"><button type="submit">Post</button><span class="gb-status" aria-live="polite"></span></div>

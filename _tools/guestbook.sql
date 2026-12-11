@@ -24,3 +24,7 @@ create policy "post pending" on public.guestbook
 
 grant select (id, created_at, parent_id, topic, name, message, is_owner) on public.guestbook to anon;
 grant insert (parent_id, topic, name, message) on public.guestbook to anon;
+
+-- Added later: optional private email (stored, never readable by visitors).
+alter table public.guestbook add column if not exists email text check (email is null or char_length(email) <= 120);
+grant insert (email) on public.guestbook to anon;

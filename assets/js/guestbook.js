@@ -27,10 +27,10 @@
   function post(form, parentId) {
     var status = form.querySelector('.gb-status');
     var btn = form.querySelector('button[type=submit]');
-    var as = form.elements.as, nameIn = form.elements.name;
+    var as = form.elements.as, nameIn = form.elements.name, mailIn = form.elements.email;
     as.addEventListener('change', function () {
       var named = as.value === 'name';
-      nameIn.hidden = !named; nameIn.required = named;
+      nameIn.hidden = mailIn.hidden = !named; nameIn.required = named;
       if (named) nameIn.focus();
     });
     form.addEventListener('submit', function (e) {
@@ -41,6 +41,8 @@
         message: form.elements.message.value.trim(),
         parent_id: parentId || null
       };
+      var mail = as.value === 'name' ? mailIn.value.trim() : '';
+      if (mail) body.email = mail;
       if (!body.name || !body.message) return;
       btn.disabled = true;
       status.textContent = 'Posting…';
@@ -57,7 +59,7 @@
 
   function replyForm(parentId) {
     var f = el('form', 'gb-form gb-reply');
-    f.innerHTML = '<div class="gb-row"><select name="as"><option value="anon">Anonymous</option><option value="name">Name</option></select><input type="text" name="name" placeholder="Your name" maxlength="40" hidden></div>' +
+    f.innerHTML = '<div class="gb-row"><select name="as"><option value="name">Name</option><option value="anon">Anonymous</option></select><input type="text" name="name" placeholder="Your name" maxlength="40" required><input type="email" name="email" placeholder="Email (not shown)" maxlength="120"></div>' +
       '<textarea name="message" rows="3" placeholder="Reply" maxlength="2000" required></textarea>' +
       '<input type="text" name="website" class="gb-hp" tabindex="-1" autocomplete="off">' +
       '<div class="gb-foot"><button type="submit">Reply</button><button type="button" class="gb-cancel">Cancel</button><span class="gb-status" aria-live="polite"></span></div>';

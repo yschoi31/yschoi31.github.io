@@ -424,12 +424,12 @@ a.rs-gl span { display: block; margin-top: 0.35rem; font-size: 0.9em; opacity: 0
 .ct-page h2 { font-size: 1.05em; margin: 2rem 0 0.6rem; }
 .gb { margin: 0.4em 0 1.5em; }
 .gb-form {
-  input[type=text], textarea, select {
+  input[type=text], input[type=email], textarea, select {
     width: 100%; box-sizing: border-box; padding: 0.55em 0.8em; margin: 0 0 0.5em;
     border: 1px solid #bfbfbf; border-radius: 4px; background: #fff; font: inherit; font-size: 0.85em; color: #333;
     &:focus { outline: none; border-color: #0a6bd8; box-shadow: 0 0 0 2px #c9e1fc; }
   }
-  .gb-row { display: flex; gap: 0.5em; select { width: auto; flex: 0 0 auto; } input { flex: 1 1 auto; } input[hidden] { display: none; } }
+  .gb-row { display: flex; gap: 0.5em; select { width: auto; flex: 0 0 auto; } input { flex: 1 1 0; min-width: 0; } input[hidden] { display: none; } }
   .gb-hp { display: none !important; }
   .gb-foot { display: flex; align-items: center; gap: 0.6em; }
   button {
