@@ -470,3 +470,18 @@ a.rs-gl span { display: block; margin-top: 0.35rem; font-size: 0.9em; opacity: 0
 .gbm-state { font-size: 0.78em; border-radius: 3px; padding: 0 0.4em; &.on { background: #0a6bd8; color: #fff; } &.off { border: 1px solid #ee0000; color: #ee0000; } }
 .gbm-replies { margin: 0.6em 0 0 0.8em; font-size: 0.85em; color: #333; .gbm-reply { margin: 0.2em 0; } }
 .gbm-form { margin-top: 1em; .gbm-actions { flex-wrap: wrap; } button.gbm-del { color: #ee0000; } button:disabled { background: #f2f2f2; color: #bfbfbf; } }
+
+/* Visitor map */
+.vm { max-width: 420px; }
+.vm-map { position: relative; border-radius: 4px; overflow: hidden; line-height: 0; }
+.vm-svg { display: block; width: 100%; height: auto; }
+.vm-sea { fill: #2e78b5; }
+.vm-land { fill: #ffffff; stroke: #c9e1fc; stroke-width: 0.25; }
+.vm-dot { fill: #f5a623; stroke: #fff; stroke-width: 0.5; opacity: 0.95; cursor: default; &:hover { fill: #ee0000; } }
+.vm-head { position: absolute; top: 3px; left: 0; right: 0; text-align: center; color: #fff; font-size: 11px; line-height: 1.3; text-shadow: 0 1px 1px rgba(0,0,0,.35); pointer-events: none; }
+.vm-tip { position: absolute; bottom: 4px; left: 6px; background: rgba(0,0,0,.65); color: #fff; font-size: 11px; line-height: 1.3; padding: 2px 6px; border-radius: 3px; pointer-events: none; }
+.vm-lists { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2em; margin-top: 0.6em;
+  h3 { font-size: 0.72em; letter-spacing: 0.06em; text-transform: uppercase; color: #7f7f7f; margin: 0 0 0.2em; }
+  ol { list-style: none; margin: 0; padding: 0; font-size: 0.78em; }
+  li { display: flex; justify-content: space-between; gap: 0.6em; border-bottom: 1px solid #f2f2f2; padding: 0.15em 0; margin: 0; span { color: #333; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } b { color: #0a6bd8; font-weight: 600; } }
+  > div[hidden] { display: none; } }

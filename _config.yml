@@ -361,9 +361,8 @@ compress_html:
 
 # Contact page (/contact/)
 contact:
-  # Visitor map: sign up at https://mapmyvisitors.com, add this site, and paste the value
-  # after "d=" in the widget script URL here. Empty = map section hidden.
-  mapmyvisitors_id : "-8ig73YyDJnsw6b_ZeCXjTjJIw49kReqqUnyOXo_-bQ"
+  # Visitor map: FeedPulse site id. Visits are counted on the home page only; /contact/ just draws them.
+  feedpulse_site   : "6c024380-2209-4263-bf5b-882d2630de3f"
   # Guestbook: Supabase project URL and anon/publishable key (Settings -> API). Run _tools/guestbook.sql once.
   # Empty = guestbook hidden. Approve posts in Table Editor -> guestbook -> approved = true.
   supabase_url     : "https://zwyychnkvpgyjhsoamse.supabase.co"

@@ -21,11 +21,18 @@ author_profile: true
 </section>
 {% endif %}
 
-{% if c.mapmyvisitors_id and c.mapmyvisitors_id != "" %}
+{% if c.feedpulse_site and c.feedpulse_site != "" %}
 <section class="ct-visitors">
   <h2>Visitors</h2>
-  <div class="ct-map"><script type="text/javascript" id="mapmyvisitors" src="//mapmyvisitors.com/map.js?d={{ c.mapmyvisitors_id }}&cl=ffffff&w=300"></script></div>
+  <div class="vm" id="vm" data-domain="{{ site.url | remove: 'https://' | remove: 'http://' }}" data-centroids="{{ base_path }}/assets/data/country-centroids.json">
+    <div class="vm-map">{% include worldmap.svg %}<div class="vm-head">Loading…</div><div class="vm-tip" hidden></div></div>
+    <div class="vm-lists">
+      <div hidden><h3>Top countries</h3><ol class="vm-countries"></ol></div>
+      <div hidden><h3>Referrers</h3><ol class="vm-refs"></ol></div>
+    </div>
+  </div>
 </section>
+<script src="{{ base_path }}/assets/js/visitor-map.js"></script>
 {% endif %}
 
 </div>
