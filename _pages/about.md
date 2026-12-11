@@ -16,10 +16,10 @@ I received my B.S. (2024) and M.S. (2026) degrees in Electrical Engineering from
 My research focuses on **digital accelerators** and **hardware–algorithm co-design** for generative AI, from silicon-verified NPU datapaths to the memory systems that feed them.
 
 <div class="rs-glance">
-  <a class="rs-gl" style="--bg:#d9d9d9" href="/research/rotation/"><b>① Compute</b>Low-bit, integer-only NPU datapaths<span>LightRot · GyRot · Revolver · SeVeDo</span></a>
-  <a class="rs-gl" style="--bg:#d9d9d9" href="/research/slicemoe/"><b>② Memory</b>Elastic MoE across DRAM, Flash, 3D memory<span>SliceMoE · ELMoE-3D</span></a>
-  <a class="rs-gl" style="--bg:#d9d9d9" href="/research/laflash/"><b>③ Agentic AI</b>Flash as memory for coding agents<span>LaFlash</span></a>
-  <a class="rs-gl" style="--bg:#d9d9d9" href="/research/flashx/"><b>④ Robotics</b>Memory &amp; chips for embodied AI<span>FlashX · upcoming SoC</span></a>
+  <a class="rs-gl" style="--bg:#39404b;--fg:#fff" href="/research/rotation/"><b>① Compute</b>Low-bit, integer-only NPU datapaths<span>LightRot · GyRot · Revolver · SeVeDo</span></a>
+  <a class="rs-gl" style="--bg:#39404b;--fg:#fff" href="/research/slicemoe/"><b>② Memory</b>Elastic MoE across DRAM, Flash, 3D memory<span>SliceMoE · ELMoE-3D</span></a>
+  <a class="rs-gl" style="--bg:#39404b;--fg:#fff" href="/research/laflash/"><b>③ Agentic AI</b>Flash as memory for coding agents<span>LaFlash</span></a>
+  <a class="rs-gl" style="--bg:#39404b;--fg:#fff" href="/research/flashx/"><b>④ Robotics</b>Memory &amp; chips for embodied AI<span>FlashX · upcoming SoC</span></a>
 </div>
 
 Looking forward, I am interested in extending this holistic approach to accelerate emerging AI workloads, such as agents and robots, at scale in deployable systems.
