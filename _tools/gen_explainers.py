@@ -266,7 +266,7 @@ def sevedo():
 
 # ---------------------------------------------------------------------------
 def laflash():
-    """Redrawn from the paper figures (6, 9, 11, 14, 16, 17) and played over time."""
+    """Redrawn from the paper figures (5, 6, 9, 10, 11, 14, 16, 17) and played over time."""
     p = "lf"
     AO = "#2a87f5"  # active outline
 
@@ -516,9 +516,58 @@ def laflash():
         hd = T(40, 32, nm, 18, 700, K, "start") + T(40, 53, sub, 13.5, 400, RED if i else MUTED, "start")
         g = G(hd, "fade", d) + b
         s5 += g if i == 3 else G(g, "out", round(tabs[i + 1][2] - .05, 2))
-        s5 += T(cx0 + 18 + 78 * i, 322, f"{lat:g}", 20 if i == 3 else 17, 700, BLUE if i == 3 else MUTED, cls="pop", d=d + 1.6)
-        if i:
-            s5 += T(cx0 - 21 + 78 * i, 321, "▶", 12, 400, K, cls="fade", d=d + 1.5)
+        x = cx0 + 14 + 76 * i + (34 if i == 3 else 0)
+        s5 += T(x, 318, f"{lat:g}", 20 if i > 1 else 17, 700, BLUE if i > 1 else MUTED, cls="pop", d=d + 1.6)
+        if i in (1, 2):
+            s5 += T(x - 38, 317, "▶", 12, 400, K, cls="fade", d=d + 1.5)
+    xm = cx0 + 14 + 76 * 2.5 + 17
+    s5 += P(f"M{xm},298 V344", RED, 1.6, cls="fade", d=S3, dash="4 3")
+    s5 += T(xm - 10, 340, "before", 12, 400, RED, "end", "fade", S3) + T(xm + 10, 340, "after state transition", 12, 400, RED, "start", "fade", S3)
+
+    # ---- QLC-HBF (Fig. 5, 10) -----------------------------------------------
+    def hexa(x, y, u, hh, fill=G6, cls=None, d=None):
+        c = 4
+        return (f'<path d="M{x},{y} l{c},{-hh / 2} h{u - 2 * c} l{c},{hh / 2} l{-c},{hh / 2} h{-(u - 2 * c)} Z" '
+                f'fill="{fill}" stroke="{K}" stroke-width="1.5"{a(cls, d)}/>')
+
+    u, q0, rate = 14.5, .6, .13   # px per bus slot, start, seconds per slot
+
+    def pipe(lx, sx, name, dies, n, tr, ybus):
+        s = T(lx, 30, name, 16, 700, K, "start")
+        for die, y in dies:
+            s += T(lx, y + 11, f"Die {die}", 12.5, 400, K, "start")
+            s += lin(R(sx + u * die, y, u * tr, 13, G6, K, 0, 1.6), "growx lin", round(q0 + rate * die, 2), round(rate * tr, 2))
+        s += T(lx, ybus + 5, "Bus", 12.5, 400, K, "start")
+        s += lin(P(f"M{sx},{ybus} H{sx + u * tr - 2}", K, 1.6, f"{p}-a"), "growx lin", q0, round(rate * tr, 2))
+        for i in range(n):
+            s += hexa(sx + u * (tr + i), ybus, u, 14, cls="pop", d=round(q0 + rate * (tr + i), 2))
+        return s
+
+    s2 = pipe(16, 66, "SLC-HBF", [(i, 46 + 21 * i) for i in range(4)], 4, 4, 140)
+    s2 += pipe(258, 318, "QLC-HBF", [(0, 46), (1, 67), (2, 88), (14, 130)], 15, 15, 160)
+    s2 += T(340, 30, "4× capacity", 14, 700, BLUE, "start")
+    s2 += T(262, 121, "⋮", 14, 700, K, "start") + T(560, 121, "⋱", 14, 700, K, cls="fade", d=2)
+    s2 += T(318 + u * 7.5, 180, "α× longer read latency", 13.5, 700, RED, cls="fade", d=2.6)
+    s2 += P("M592,50 L750,122", RED, 1.8, cls="fade", d=3.4, dash="4 3")
+    s2 += T(784, 62, "α× larger parallelism", 13.5, 700, RED, "end", "fade", 3.4)
+    s2 += P("M16,198 H784", G4, 1.5)
+    h0 = 5.2
+    s2 += T(16, 222, "QLC page read latency", 14, 700, K, "start", "fade", h0 - .4)
+    for i, (lab, sens, us) in enumerate([("LSB", 1, 4), ("CSB", 2, 6), ("MSB", 6, 14), ("TSB", 6, 14)]):
+        y, fast = 236 + 27 * i, i < 2
+        s2 += T(16, y + 13, lab, 13, 400, K, "start", "fade", h0 - .2)
+        s2 += lin(R(56, y, 13 * us, 17, BLUE_LT if fast else G4, AO if fast else MUTED, 0, 1.6), "growx lin", h0, round(.11 * us, 2))
+        s2 += T(56 + 13 * us + 7, y + 13, f"{us} µs", 12.5, 700 if fast else 400, BLUE if fast else K, "start", "pop", round(h0 + .11 * us, 2))
+    for y, lab, c, d in [(236, "Fast", BLUE, h0 + .9), (290, "Slow", MUTED, h0 + 1.8)]:
+        s2 += G(P(f"M290,{y} h7 v44 h-7", c, 1.8) + T(304, y + 27, lab, 14, 700, c, "start"), "fade", d)
+    s2 += T(400, 222, "Planes required to keep the bus busy", 14, 700, K, "start", "fade", 7.2)
+    for j, (lab, n, c, fl, y) in enumerate([("Fast", 2, AO, BLUE_LT, 236), ("Slow", 6, MUTED, G4, 290)]):
+        for i in range(6):
+            x, on = 400 + 48 * i, i < n
+            s2 += R(x, y, 42, 44, "#fff", K if on else G3, 3, 1.6, "fade", 7.2) if not on else R(x, y, 42, 44, "#fff", K, 3, 1.8, "fade", 7.2)
+            if on:
+                s2 += G(R(x + 5, y + 13, 32, 18, fl, c, 2, 1.6) + T(x + 21, y + 26.5, lab, 11.5, 700, BLUE if j == 0 else DARK), "pop", round(7.7 + .7 * j + .12 * i, 2))
+    s2 += T(694, 264, "1/3", 20, 700, RED, "start", "pop", 9.3)
 
     # ---- results (Fig. 14, 16, 17) ------------------------------------------
     s6 = T(215, 28, "Normalized Throughput", 16, 700, K) + T(215, 46, "MiniMax-M2.7, loop workflow", 12, 400, MUTED)
@@ -530,16 +579,20 @@ def laflash():
         s6 += T(ax - 10, y + 15, lab, 13, 400, K, "end", "fade", d)
         s6 += R(ax, y, sc6 * v, 21, BLUE if i > 1 else G3, "none", 0, 0, "growx", d)
         s6 += T(ax + sc6 * v + 7, y + 15.5, f"{v:g}×", 13, 700, RED if i == 1 else (BLUE if i > 1 else K), "start", "pop", d + .7)
-    s6 += T(622, 28, "Throughput vs. Ideal CDA", 16, 700, K) + T(622, 46, "average across models and workflows", 12, 400, MUTED)
+    s6 += T(622, 28, "Throughput and Write Efficiency", 16, 700, K)
+    for x, c, lab in [(498, MUTED, "Throughput (% of Ideal CDA)"), (668, G4, "Block utilization (%)")]:
+        s6 += R(x, 37, 11, 11, c, K, 0, 1) + T(x + 16, 47, lab, 11.5, 400, K, "start")
     vb, vh = 222, 150
     for v in (0, 50, 100):
         y = vb - vh * v / 100
-        s6 += P(f"M490,{y} H772", G4 if v else K, 1.4 if v else 2) + T(482, y + 4, str(v), 12, 400, K, "end")
-    for i, (lab, v) in enumerate([("FlashAccel", 38), ("HBFlex", 54), ("Flint", 62), ("LaFlash", 68)]):
-        x, d, ours = 506 + 68 * i, 6.6 + .35 * i, i == 3
-        s6 += R(x, vb - vh * v / 100, 44, vh * v / 100, BLUE if ours else [G4, G3, LINE][i], "none", 0, 0, "grow", d)
-        s6 += T(x + 22, vb - vh * v / 100 - 7, f"{v}%", 14, 700, BLUE if ours else K, cls="pop", d=d + .7)
-        s6 += T(x + 22, 238, lab, 12, 700 if ours else 400, BLUE if ours else K)
+        s6 += P(f"M490,{y} H784", G4 if v else K, 1.4 if v else 2) + T(482, y + 4, str(v), 12, 400, K, "end")
+    for i, (lab, thr, blk) in enumerate([("FlashAccel", 38, 83), ("HBFlex", 54, 79), ("Flint", 62, 55), ("LaFlash", 68, 74)]):
+        x, d, ours = 498 + 72 * i, 6.6 + .5 * i, i == 3
+        for k, (v, c) in enumerate([(thr, BLUE if ours else MUTED), (blk, BLUE_LT if ours else G4)]):
+            h = vh * v / 100
+            s6 += R(x + 31 * k, vb - h, 29, h, c, "none", 0, 0, "grow", d + .2 * k)
+            s6 += T(x + 14.5 + 31 * k, vb - h - 6, str(v), 13, 700, BLUE if ours else K, cls="pop", d=d + .7 + .2 * k)
+        s6 += T(x + 30, 238, lab, 12, 700 if ours else 400, BLUE if ours else K)
     s6 += P("M20,256 H780", G4, 1.5)
     for x, n, l1, l2, d in [(140, "7.04×", "throughput", "vs. SLC-HBF + batch expansion", 8.8),
                             (400, "10.96×", "energy efficiency", "vs. SLC-HBF + batch expansion", 9.2),
@@ -637,10 +690,11 @@ def laflash():
 
     return svg(p, "LaFlash explainer", [
         scene("CDA", "Same capacity. <b>CDA</b> keeps dormant states and reads them back; recomputing takes 2.7k× the latency.", s3, 8000, .75),
-        scene("System", "QLC gives 4× the capacity of SLC but reads slowly, so many planes must work in parallel. HBM absorbs the writes.", sa, 10000, .72),
-        scene("Mapping", "When requests sleep and wake, prior mappings leave planes idle or blocks half-empty. <b>LaFlash</b> keeps both utilizations high.", s4, 10000, .72),
-        scene("LaFlash", "Balance groups, absorb the residual in fast pages, and keep it balanced as states change: read latency <b>8 → 2.83</b>.", s5, 10000, .72),
-        scene("Results", "QLC alone is slower than SLC. With CDA and the LaFlash mapping it becomes <b>7.04×</b> faster on average.", s6, 8000, .6),
+        scene("QLC", "QLC gives 4× the capacity of SLC, but slow reads need many planes in parallel. Its <b>fast pages</b> need only a third.", s2, 8500, .68),
+        scene("System", "One HBM and seven QLC-HBF stacks around the GPU. HBM absorbs the writes.", sa, 10000, .72),
+        scene("Mapping", "Session grouping and fast pages cut read latency <b>8 → 3.08</b>. Group FIFO keeps it low when states change.", s5, 10000, .72),
+        scene("vs. Prior", "When requests sleep and wake, prior mappings leave planes idle or blocks half-empty. <b>LaFlash</b> keeps both utilizations high.", s4, 10000, .72),
+        scene("Results", "<b>7.04×</b> throughput on average, and the best balance of throughput and write efficiency among mappings.", s6, 8500, .6),
     ], 360)
 
 
