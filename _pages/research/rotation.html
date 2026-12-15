@@ -8,17 +8,17 @@ author_profile: true
 <div class="rs-page">
 <div class="rs-eyebrow">① Compute</div>
 <p class="rs-sub">Rotation-based low-bit LLM quantization, co-designed with a fully-integer datapath</p>
-<div class="rs-meta"><span class="rs-badge acc">JETCAS'25</span><span class="rs-badge acc">HPCA'26</span><span class="rs-badge acc">ISSCC'26</span><span class="rs-badge acc">JSSC'26</span><span class="rs-badge role">2nd / 4th author</span><span class="rs-links"><a href="https://ieeexplore.ieee.org/abstract/document/10950449">LightRot</a><a href="https://doi.org/10.1109/JSSC.2026.3719388">Revolver</a></span></div>
+<div class="rs-meta"><span class="rs-badge acc">JETCAS'25</span><span class="rs-badge acc">HPCA'26</span><span class="rs-badge acc">ISSCC'26</span><span class="rs-badge acc">JSSC'26</span><span class="rs-badge role">2nd / 4th author</span><span class="rs-links"><a href="https://ieeexplore.ieee.org/abstract/document/10950449">LightRot</a><a href="https://arxiv.org/abs/2607.27694">GyRot</a><a href="https://doi.org/10.1109/JSSC.2026.3719388">Revolver</a></span></div>
 <div class="rs-authors">with Sangjin Kim, Jungjun Oh, Byeongcheol Kim, Gwangtae Park, Hoi-Jun Yoo</div>
 
-<p class="rs-concept">A quantization scheme that combines rotation with group quantization, so 4-bit LLMs run on an integer-only datapath.</p>
+<p class="rs-concept">Three papers on one idea, rotation. It makes 4-bit LLMs accurate, then makes their dequantization integer-only, and ends in a fabricated chip.</p>
 
 {% include explainers/rotation.html %}
 
 <div class="rs-psr">
-  <div class="p"><h4>Problem</h4><p>Activation outliers break INT4, and group quantization puts FP dequantization in every MAC.</p></div>
-  <div class="s"><h4>Solution</h4><p>Cheap local rotation plus outlier alignment, so outliers become offsets absorbed by the zero-point.</p></div>
-  <div class="r"><h4>Result</h4><p><b>SOTA INT4</b> accuracy on a fully-integer, multi-precision chip (Revolver, ISSCC'26).</p></div>
+  <div class="s"><h4>① LightRot · Algorithm</h4><p>Rotation in small groups, with the largest outlier aligned so it becomes a bias. <b>9–36×</b> fewer rotation operations.</p></div>
+  <div class="s"><h4>② GyRot · Architecture</h4><p>Asymmetric dequantization in FP is too large for the PE. CoRFiG makes INT8 scale and zero-point enough, up to <b>3.4×</b> faster than prior accelerators.</p></div>
+  <div class="s"><h4>③ Revolver · Silicon</h4><p>A 28 nm chip with a fully integer datapath that switches precision by workload phase. <b>13.7 TOPS/W</b> at INT4.</p></div>
 </div>
 <p class="rs-role"><b>My role.</b> LightRot: proposed GLR and ODA · GyRot: proposed the main quantization scheme · Revolver: designed the multi-precision integer dequantization logic.</p>
 

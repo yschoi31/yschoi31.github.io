@@ -64,7 +64,7 @@ def lin(inner, cls, d, t, extra=""):
 
 def markers(p):
     out = "<defs>"
-    for name, col in [("r", RED), ("b", BLUE), ("k", INK), ("m", MUTED)] + ([("a", K)] if p in ("lf", "fx", "el") else []):
+    for name, col in [("r", RED), ("b", BLUE), ("k", INK), ("m", MUTED)] + ([("a", K)] if p in ("lf", "fx", "el", "rt") else []):
         out += (f'<marker id="{p}-{name}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" '
                 f'markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="{col}"/></marker>')
     return out + "</defs>"
@@ -1387,56 +1387,268 @@ def flashx():
 
 # ---------------------------------------------------------------------------
 def rotation():
+    """LightRot (Fig. 1, 4, 7) -> GyRot (Fig. 3) -> Revolver (Fig. 5, 7, 18-22). Scatter plots are real Hadamard products of toy vectors."""
     p = "rt"
-    random.seed(7)
-    base = 210
-    small = [random.uniform(10, 26) for _ in range(16)]
-    outl = {3: 128, 11: 112}
+    IMG = "{{ base_path }}/images/research/rotation/"
+    rnd = random.Random(4)
 
-    s1 = title("A few outliers break 4-bit quantization")
-    for k in range(9):
-        s1 += P(f"M52,{base - 16 * k} L448,{base - 16 * k}", G4, 1, dash="2 3")
-    for i in range(16):
-        h = outl.get(i, small[i])
-        s1 += R(60 + 24 * i, base - h, 16, h, fill=RED if i in outl else MUTED, stroke="none", rx=2, cls="grow", d=0.04 * i)
-    s1 += T(470, base - 120, "range set by outliers", 12, 700, RED, "start", "fade", 1.0)
-    s1 += T(470, base - 6, "the rest: 1–2 levels", 12, 700, INK, "start", "fade", 1.3)
-    s1 += takeaway("Group quant fixes accuracy but puts FP into every MAC.", RED, 1.8, 290)
+    def had(i, j):
+        return -1 if bin(i & j).count("1") % 2 else 1
 
-    s2 = title("Cheap rotation × group quantization")
-    for r in range(8):
-        for c in range(8):
-            s2 += R(50 + 15 * c, 84 + 15 * r, 14, 14, fill=DARK if bin(r & c).count("1") % 2 else G5, stroke="none", rx=1, cls="fade", d=0.02 * (r + c))
-    s2 += T(110, 220, "local Hadamard", 11, 700, MUTED)
-    s2 += P("M210,144 L245,144", INK, 2.5, marker=f"{p}-k")
-    levels = [44, 78, 30, 62]
-    for i in range(16):
-        h = levels[i // 4] + random.uniform(-6, 6)
-        s2 += R(260 + 24 * i, base - h, 16, h, fill=BLUE, stroke="none", rx=2, cls="shrink", d=0.6, extra=f"--s0:{outl.get(i, small[i]) / h:.2f}")
-    for g in range(4):
-        s2 += P(f"M{258 + 96 * g},{base - levels[g]} L{350 + 96 * g},{base - levels[g]}", INK, 2, cls="growx", d=1.8 + 0.15 * g)
-    s2 += takeaway("Outliers become a per-group offset the zero-point absorbs.", BLUE, 2.2, 290)
+    def rotate(x):
+        n = len(x)
+        return [sum(x[i] * had(i, j) for i in range(n)) / n ** .5 for j in range(n)]
 
-    s3 = title("Fully-integer, multi-precision datapath")
-    s3 += R(50, 70, 190, 190, fill=INK, stroke="none", rx=10)
-    for i, (x, y) in enumerate([(62, 82), (148, 82), (62, 178), (148, 178)]):
-        s3 += G(R(x, y, 78, 68, fill=DARK, stroke=MUTED, rx=4) + T(x + 39, y + 39, "core", 11, 600, G4), "pop", 0.2 + 0.1 * i)
-    s3 += T(145, 284, "Revolver chip", 12, 800)
-    for i, (m, n) in enumerate([("W4A4", 4), ("W4A8", 2), ("W8A4", 2), ("W8A8", 1)]):
-        x = 290 + 122 * i
-        s3 += T(x + 55, 92, m, 13, 800)
-        w = 104 / n
-        for k in range(n):
-            s3 += R(x + 3 + w * k, 102, w - 4, 34, fill=BLUE_LT, stroke=BLUE, rx=4, cls="pop", d=0.4 + 0.2 * i)
-        s3 += P(f"M{x + 55},142 L{x + 55},164", MUTED, 2, marker=f"{p}-m", cls="fade", d=1.2)
-        s3 += R(x + 8, 168, 94, 28, fill=G6, stroke=INK, rx=5, cls="fade", d=1.3)
-        s3 += T(x + 55, 187, "INT dequant", 11, 700, INK, cls="fade", d=1.3)
-    s3 += T(530, 236, "same 4b×4b slice MACs for every precision", 13, 700, BLUE, cls="fade", d=1.8)
-    return svg(p, "Rotation and integer datapath explainer", [
-        scene("Problem", "Outlier channels waste the 4-bit range; group quantization fixes it but brings FP into every MAC.", s1),
-        scene("Idea", "Cheap local rotation spreads outliers; aligned outliers become offsets absorbed by the zero-point.", s2),
-        scene("Silicon", "Integer-only, bit-sliced MACs from W4A4 to W8A8, taped out as <b>Revolver</b> (ISSCC'26).", s3),
-    ])
+    def hmat(x, y, n, c, lo=G6, hi=LINE):
+        dd = "".join(f"M{x + c * j:.1f},{y + c * i:.1f}h{c}v{c}h-{c}z" for i in range(n) for j in range(n) if had(i, j) < 0)
+        return R(x, y, n * c, n * c, lo, MUTED, 0, 1) + f'<path d="{dd}" fill="{hi}"/>'
+
+    def dot(x, y, col, r=2.6, cls=None, d=None, extra=None):
+        return f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="{col}"{a(cls, d, extra)}/>'
+
+    def during(inner, on, off=None):
+        s = G(inner, "fade quick", on)
+        return G(s, "out quick", off) if off is not None else s
+
+    def strip(on):
+        """Series banner shared by every scene; on = index of the active paper (None: none yet, 3: all done)."""
+        s = ""
+        for i, (n, k) in enumerate([("LightRot", "Algorithm"), ("GyRot", "Architecture"), ("Revolver", "Silicon")]):
+            x = 30 + 248 * i
+            lit, done = on == i, on is not None and i < on
+            fill, col = (BLUE, "#fff") if lit else (BLUE_LT, BLUE_DK) if done else (G5, MUTED)
+            s += (f'<path d="M{x},10 h232 l14,15 l-14,15 h-232 {"l14,-15 " if i else ""}z" fill="{fill}"/>')
+            s += (f'<text x="{x + 123}" y="30" font-size="14" text-anchor="middle" fill="{col}">'
+                  f'<tspan font-weight="800">{n}</tspan><tspan dx="8" font-size="12">{k}</tspan></text>')
+        return s
+
+    def head(on, s):
+        return strip(on) + T(400, 70, s, 16, 800, K)
+
+    # ---- 1. Problem -------------------------------------------------------
+    s1 = head(None, "Goal: 4-bit activations and weights")
+    n = 32
+    x = [rnd.uniform(-11, 11) for _ in range(n)]
+    x[7], x[21] = 98, -72
+    y = rotate(x)
+    ax = 205
+
+    def bars(x0, v, col, t0, hot=()):
+        s = ""
+        for i, h in enumerate(v):
+            top, ht = (ax - h, h) if h >= 0 else (ax, -h)
+            c = RED if i in hot else col
+            s += G(R(x0 + 8 * i, round(top, 1), 6, round(ht, 1), c, "none", 1), "pop", t0 + .015 * i)
+        return s
+
+    def levels(x0, v, d, col):
+        lo, hi = min(v), max(v)
+        s = "".join(P(f"M{x0 - 8},{ax - lo - (hi - lo) * k / 15:.1f} h270", col, .8) for k in range(16))
+        s += P(f"M{x0 + 270},{ax - hi:.1f} h8 M{x0 + 274},{ax - hi:.1f} V{ax - lo:.1f} M{x0 + 270},{ax - lo:.1f} h8", INK, 1.5)
+        return G(s, "fade", d)
+    s1 += levels(40, x, .9, G3) + bars(40, x, MUTED, .1, (7, 21))
+    s1 += T(167, 308, "Outliers stretch the INT4 range", 13, 700, RED, cls="fade", d=1.1)
+    s1 += T(167, 327, "other values fall on 2–4 levels", 12, 400, INK, cls="fade", d=1.5)
+    s1 += G(hmat(370, 173, 8, 8) + T(402, 258, "Hadamard", 12, 700) + T(402, 273, "rotation", 12, 700), "pop", 2.2)
+    s1 += (f'<path d="M364,164 A56,56 0 0 1 440,164" pathLength="1" fill="none" stroke="{BLUE}" stroke-width="3" class="draw" style="--d:2.5s;--t:.6s"/>')
+    s1 += G(f'<path d="M440,164 l-3,-12 l12,5 z" fill="{BLUE}" stroke="{BLUE}"/>', "fade quick", 3.1)
+    s1 += levels(492, y, 3.9, G3) + bars(492, y, BLUE, 3.1)
+    s1 += T(619, 308, "Rotation spreads the outliers", 13, 700, BLUE, cls="fade", d=3.9)
+    s1 += T(619, 327, "same 16 levels, finer steps", 12, 400, INK, cls="fade", d=4.2)
+    for i, t in enumerate(["before", "after"]):
+        s1 += T(167 + 452 * i, 94, t + " rotation", 12, 400, MUTED, cls="fade", d=3.1 * i)
+
+    # ---- 2. LightRot ------------------------------------------------------
+    s2 = head(0, "Rotate in groups, and turn the outlier into a bias")
+    s2 += T(125, 102, "Group rotation", 13, 700)
+    mx, my, ms = 60, 116, 132
+    s2 += R(mx, my, ms, ms, G5, LINE, 0, 1.2)
+    s2 += G(hmat(mx, my, 16, ms / 16, BLUE_LT, BLUE_MID) + R(mx + 36, my + 52, 60, 28, "#fff", "none", 4)
+            + T(mx + 66, my + 71, "d × d", 13, 700), "out", 1.2)
+    for k in range(4):
+        s2 += G(hmat(mx + 33 * k, my + 33 * k, 8, 33 / 8, BLUE_LT, BLUE_MID), "pop", 1.3 + .12 * k)
+    s2 += G(T(125, 280, "9–36× fewer", 15, 800, BLUE) + T(125, 298, "rotation ops", 12), "fade", 2.0)
+    s2 += P("M244,96 V320", G4, 1.5)
+
+    cy0, c = 116, 16.5
+    s2 += T(388, 102, "Outlier direction aligning", 13, 700)
+    shade = [G3, G5, G4, G6, G3, G4, G5, G3]
+    mv = 4.2
+    for i in range(1, 8):
+        if i != 5:
+            s2 += R(284, cy0 + c * i, 26, c, shade[i], MUTED, 0, 1)
+    s2 += R(284, cy0 + c * 5, 26, c, shade[0], MUTED, 0, 1, "move", mv, extra=f"--dy:{-c * 5}px")
+    s2 += R(284, cy0, 26, c, RED, RED, 0, 1, "move", mv, extra=f"--dy:{c * 5}px")
+    s2 += T(330, cy0 + c * 4 + 5, "×", 16, 700)
+    mxx = 348
+    s2 += R(mxx, cy0, 8 * 20, 8 * c, G6, MUTED, 0, 1)
+    for i in range(8):
+        for j in range(8):
+            v = had(i, j)
+            if v < 0:
+                s2 += R(mxx + 20 * j, cy0 + c * i, 20, c, G3, "none", 0)
+            s2 += T(mxx + 20 * j + 10, cy0 + c * i + 12.5, "1" if v > 0 else "−1", 10.5, 400, INK)
+    s2 += during(R(mxx - 2, cy0 + c * 5 - 1, 164, c + 2, "none", RED, 2, 2.6) + T(mxx + 80, 272, "outlier meets a ±1 row", 12, 700, RED), 2.0, mv)
+    s2 += during(R(mxx - 2, cy0 - 1, 164, c + 2, "none", BLUE, 2, 2.6) + T(mxx + 80, 272, "outlier meets the all-1 row", 12, 700, BLUE), mv + .8)
+    bx, bw, b0 = 548, 190, 190
+    s2 += R(bx, 106, bw, 168, "#fff", INK, 0, 1.5) + P(f"M{bx},{b0} h{bw}", MUTED, 1.2)
+    s2 += T(bx - 10, b0 + 4, "0", 11, 400, MUTED)
+    pts = []
+    for t in range(6):
+        v = [rnd.uniform(-19, 19) for _ in range(8)]
+        o = rnd.uniform(136, 148)
+        before, after = v[:], v[:]
+        before[5] = o
+        after[5], after[0] = v[0], o
+        yb, ya = rotate(before), rotate(after)
+        pts += [(bx + 12 + (bw - 24) * (8 * k + t * 1.25) / 63, yb[k], ya[k]) for k in range(8)]
+    mid = (min(q[2] for q in pts) + max(q[2] for q in pts)) / 2  # after the zero-point the band is centered on 0
+    zp = mv + 3.0
+    dots = "".join(dot(px, b0 - (ya - mid), BLUE if yb > 0 else BLUE_MID, 2.8, "move", mv + .9, f"--dy:{ya - yb:.1f}px") for px, yb, ya in pts)
+    s2 += G(G(dots, "move", zp, f"--dy:{-mid:.1f}px"), "fade", 2.2)
+    s2 += during(T(bx + bw / 2, 182, "range wasted", 12, 700, RED), 2.6, mv)
+    s2 += during(T(bx + bw / 2, 226, "one band + bias", 12, 700, BLUE), mv + 1.9, zp)
+    s2 += during(T(bx + bw / 2, 250, "zero-point removes the bias", 12, 700, BLUE), zp + .7)
+    s2 += G(T(bx + bw / 2, 298, "3.87× smaller range", 15, 800, BLUE) + T(bx + bw / 2, 316, "average over layers, top 5% outlier groups", 11, 400, MUTED), "fade", zp + .9)
+
+    # ---- 3. GyRot ---------------------------------------------------------
+    s3 = head(1, "Per-group dequantization made integer-only")
+    R_, G_ = 32, 8
+    hs = [0, 8, 16, 24]
+    src = [5, 11, 19, 30]
+    O = [1.0, -.88, .80, -.52]
+    inl = [rnd.uniform(.03, .13) for _ in range(R_)]
+    bb, pit = 236, 6
+    s3 += T(132, 100, "Outlier channels", 12, 700)
+    mv = 3.0
+    s3 += P(f"M34,{bb} h198", INK, 1.5)
+    for i in range(R_):
+        if i not in hs:
+            h = inl[i] * 100
+            s3 += R(37 + pit * i, round(bb - h, 1), 4.5, round(h, 1), LINE, "none", 1)
+    for k in range(4):
+        h = abs(O[k]) * 108
+        s3 += R(37 + pit * hs[k], round(bb - h, 1), 4.5, round(h, 1), RED, "none", 1, 0, "move", mv, extra=f"--dx:{pit * (src[k] - hs[k])}px")
+        s3 += during(T(39 + pit * hs[k], bb + 14, ["0", "G", "2G", "3G"][k], 11, 700, BLUE), mv + .9)
+    s3 += T(258, 172, "×", 17, 700)
+    hx, hy, hc = 282, 108, 4
+    s3 += T(hx + 64, 100, "Coarse rotation", 12, 700)
+    s3 += hmat(hx, hy, R_, hc)
+    for k, r in enumerate(hs):
+        row = "".join(R(hx + 32 * g, hy + hc * r - 1.5, 32, 7, "#fff" if had(r, 8 * g) > 0 else BLUE, BLUE, 0, 1.4) for g in range(4))
+        s3 += G(row, "pop", mv + .9 + .1 * k)
+    s3 += T(hx + 64, bb + 14, "R = 1024", 11, 400, MUTED)
+    s3 += P(f"M424,172 h24", INK, 2, f"{p}-k")
+    gx, gw, g0 = 470, 72, 178
+    s3 += T(gx + 2 * gw, 100, "Fine groups (G = 32)", 12, 700)
+    s3 += R(gx, 108, 4 * gw, 128, "#fff", INK, 0, 1.5) + P(f"M{gx},{g0} h{4 * gw}", MUTED, 1.2)
+    s3 += T(gx - 9, g0 + 4, "0", 11, 400, MUTED)
+    for g in range(1, 4):
+        s3 += P(f"M{gx + gw * g},108 v128", G4, 1.2)
+    sc_ = 80
+    grp = [[] for _ in range(4)]
+    for t in range(4):
+        v = [rnd.gauss(0, .055) for _ in range(R_)]
+        o = [q * rnd.uniform(.95, 1.05) for q in O]
+        b, aft = v[:], v[:]
+        for k in range(4):
+            b[src[k]] = o[k]
+            aft[hs[k]] = o[k]
+        yb, ya = rotate(b), rotate(aft)
+        for j in range(R_):
+            grp[j // G_].append((gx + gw * (j // G_) + 8 + (gw - 16) * (G_ * 0 + (j % G_) + t * .22) / 7.7, yb[j] * sc_, ya[j] * sc_))
+    rot_t, zt = mv + 1.4, mv + 3.4
+    for g, q in enumerate(grp):
+        blo, bhi = min(v[1] for v in q), max(v[1] for v in q)
+        alo, ahi = min(v[2] for v in q), max(v[2] for v in q)
+        s3 += during(R(gx + gw * g + 3, round(g0 - bhi - 3, 1), gw - 6, round(bhi - blo + 6, 1), RED_LT, "none", 2), 1.7, rot_t)
+        amid, ah = (alo + ahi) / 2, ahi - alo + 6
+        inner = G(R(gx + gw * g + 3, round(g0 - ah / 2, 1), gw - 6, round(ah, 1), BLUE_LT, "none", 2), "fade", rot_t + .9)
+        inner += "".join(dot(px, g0 - (y2 - amid), BLUE, 2.2, "move", rot_t, f"--dy:{(y2 - y1):.1f}px") for px, y1, y2 in q)
+        s3 += G(G(inner, "move", zt, f"--dy:{-amid:.1f}px"), "fade", 1.5)
+    s3 += during(T(gx + 2 * gw, bb + 15, "wide range in every group", 12, 700, RED), 1.9, rot_t)
+    s3 += during(T(gx + 2 * gw, bb + 15, "narrow range + one offset per group", 12, 700, BLUE), rot_t + 1, zt)
+    s3 += during(T(gx + 2 * gw, bb + 15, "INT8 zero-point removes the offset", 12, 700, BLUE), zt + .6)
+    by, bh, b1, full = 284, 30, 108, 400
+    it = zt + 1.2
+    w = lambda q: round(full * q / 100, 1)
+    s3 += P("M30,266 H770", G4, 1.2)
+    s3 += T(98, by + 20, "PE area", 12, 700, INK, "end")
+    s3 += R(b1, by, w(28.1), bh, MUTED, "none", 0) + T(b1 + w(14), by + 20, "INT MAC", 12, 700, "#fff")
+    s3 += G(G(R(b1 + w(28.1), by, w(63.1), bh, RED, "none", 0) + T(b1 + w(59.6), by + 20, "FP dequantization  63%", 12, 700, "#fff")
+              + R(b1 + w(91.2), by, w(8.8), bh, G3, "none", 0), "growx", .3), "out", it)
+    s3 += G(R(b1 + w(28.1), by, w(28.8), bh, BLUE, "none", 0) + T(b1 + w(42.5), by + 20, "INT dequant", 12, 700, "#fff"), "fade", it + .4)
+    s3 += G(P(f"M{b1 + w(97)},{by + 15} H{b1 + w(60)}", BLUE, 2, f"{p}-b") + R(b1 + w(69) + 8, by + 3, 54, 24, "#fff", "none", 0)
+            + T(b1 + w(69) + 35, by + 21, "−43%", 16, 800, BLUE), "fade", it + .7)
+    s3 += T(b1 + w(28.1), by + 45, "W4A4, group size 32", 11, 400, MUTED, "start")
+    s3 += G(T(660, by + 8, "Perplexity with INT8 scale, zero-point", 11.5, 700)
+            + f'<text x="660" y="{by + 32}" font-size="16" font-weight="800" text-anchor="middle"><tspan fill="{MUTED}">LightRot 30.1</tspan><tspan fill="{INK}" dx="6">→</tspan><tspan fill="{BLUE}" dx="6">GyRot 6.9</tspan></text>'
+            + T(660, by + 48, "LLaMA-3-8B, group size 32", 11, 400, MUTED), "fade", it + 1.1)
+
+    # ---- 4. Revolver ------------------------------------------------------
+    s4 = head(2, "Integer datapath that follows the workload")
+    rows = [("LLM", "Prefill", "W8A4", 2, "understands the prompt"), ("LLM", "Decode", "W4A8", 2, "loads weights every token"),
+            ("Diffusion", "Early steps", "W4A4", 4, "draws the outline"), ("Diffusion", "Late steps", "W8A8", 1, "adds the details")]
+    ry = [122, 168, 238, 284]
+    tt = [.5, 2.4, 4.3, 6.2]
+    s4 += T(30, 110, "LLM", 12, 700, MUTED, "start") + T(30, 226, "Diffusion", 12, 700, MUTED, "start")
+    cx0, cw, cg = 330, 100, 12
+    cols = [cx0 + (cw + cg) * k for k in range(4)]
+    for k in cols:  # idle datapath, highlighted per mode below
+        s4 += R(k, 108, cw, 34, G5, LINE, 4) + T(k + cw / 2, 130, "4b × 4b MAC", 12, 400, MUTED)
+        s4 += R(k, 206, cw, 50, G5, LINE, 4) + T(k + cw / 2, 227, "× scale", 12, 400, MUTED) + T(k + cw / 2, 244, "− zero-point", 12, 400, MUTED)
+    s4 += R(cx0, 164, 4 * cw + 3 * cg, 22, G6, LINE, 4) + T(cx0 + 218, 180, "slicing unit", 12, 400, INK)
+    s4 += R(cx0, 278, 4 * cw + 3 * cg, 28, DARK, "none", 4) + T(cx0 + 218, 297, "INT32 accumulation", 13, 700, "#fff")
+    s4 += T(cx0 + 218, 328, "INT8 scale and zero-point, no floating point", 13, 700, BLUE, cls="fade", d=1.0)
+    for i, ((_, ph, mode, n_, why), yy, t) in enumerate(zip(rows, ry, tt)):
+        s4 += R(30, yy, 250, 38, G6, G4, 6, 1.2) + T(42, yy + 17, ph, 13, 700, INK, "start") + T(42, yy + 31, why, 11, 400, MUTED, "start")
+        s4 += T(268, yy + 25, mode, 14, 800, MUTED, "end")
+        span = 4 // n_
+        u = R(30, yy, 250, 38, BLUE_LT, BLUE, 6, 2) + T(42, yy + 17, ph, 13, 700, K, "start") + T(42, yy + 31, why, 11, 400, INK, "start") + T(268, yy + 25, mode, 14, 800, BLUE_DK, "end")
+        if span > 1:
+            u += R(cx0 - 1, 163, 4 * cw + 3 * cg + 2, 24, "#fff", "none", 0)
+        for j in range(n_):
+            x0 = cols[j * span]
+            ww = span * cw + (span - 1) * cg
+            u += R(x0, 108, ww, 34, BLUE, BLUE, 4) + T(x0 + ww / 2, 130, f"{mode} MAC", 13, 700, "#fff")
+            if span > 1:
+                u += R(x0, 164, ww, 22, BLUE_LT, BLUE, 4) + T(x0 + ww / 2, 180, "slice", 12, 700, BLUE_DK)
+        act = 2 if n_ == 1 else 4
+        for k in range(4):
+            xx = cols[k]
+            if k < act:
+                u += R(xx, 206, cw, 50, "#fff", BLUE, 4, 2) + T(xx + cw / 2, 227, "× scale", 12, 700, BLUE_DK) + T(xx + cw / 2, 244, "− zero-point", 12, 700, BLUE_DK)
+            else:
+                u += T(xx + cw / 2, 270, "off", 11, 400, MUTED)
+            for y1, y2 in [(142, 162), (186, 204), (256, 276)]:
+                if k < act or y1 == 142:
+                    u += P(f"M{xx + cw / 2},{y1} V{y2}", BLUE, 2.4, cls="flow")
+        s4 += during(u, t, tt[i + 1] if i < 3 else None)
+
+    # ---- 5. Results -------------------------------------------------------
+    s5 = head(3, "The fabricated Revolver chip")
+    s5 += G(f'<image href="{IMG}chip.jpg" x="44" y="92" width="224" height="224"/>' + T(156, 338, "4.5 × 4.5 mm, Samsung 28 nm", 12, 700), "fade", .1)
+    s5 += T(318, 102, "Energy efficiency (TOPS/W), 250 MHz", 13, 700, INK, "start")
+    eff = [(5.43, "Per-channel", "INT8", G3), (8.24, "+ Group quant", "INT4", LINE), (12.68, "+ Rotation", "INT8 scale", BLUE_MID), (13.73, "+ INT datapath", "no FP dequant", BLUE)]
+    ey = 294
+    s5 += P(f"M316,{ey} H588", INK, 1.5)
+    for i, (v, l1, l2, col) in enumerate(eff):
+        xx, h = 326 + 67 * i, v * 11.6
+        s5 += R(xx, round(ey - h, 1), 46, round(h, 1), col, "none", 0, cls="grow", d=.5 + .45 * i)
+        s5 += T(xx + 23, round(ey - h - 7, 1), str(v), 14, 800, BLUE if i == 3 else INK, cls="fade", d=1.1 + .45 * i)
+        s5 += T(xx + 23, ey + 16, l1, 9.5, 700) + T(xx + 23, ey + 30, l2, 9.5, 400, MUTED)
+    for i, (b, l, sub) in enumerate([("16.4 TOPS", "peak throughput, INT4", ""), ("2.10×", "faster LLM decoding", "up to, vs. INT8"), ("3.47×", "less energy in diffusion", "up to, vs. INT8")]):
+        yy = 92 + 78 * i
+        s5 += G(R(612, yy, 160, 68, G6, "none", 8) + T(626, yy + 29, b, 22, 800, BLUE, "start") + T(626, yy + 46, l, 11.5, 700, INK, "start")
+                + (T(626, yy + 60, sub, 10.5, 400, MUTED, "start") if sub else ""), "pop", 2.4 + .3 * i)
+
+    return svg(p, "LightRot, GyRot and Revolver: rotation-based 4-bit quantization from algorithm to chip", [
+        scene("Problem", "Outlier channels stretch the 4-bit range. <b>Rotation</b> spreads them over all channels.", s1, 7000),
+        scene("LightRot", "<b>Algorithm.</b> Small group rotations cut the cost, and the aligned outlier becomes a bias that asymmetric quantization removes.", s2, 10500, .85),
+        scene("GyRot", "<b>Architecture.</b> Coarse rotation with fine groups (CoRFiG) turns outliers into per-group offsets, so INT8 scale and zero-point are enough.", s3, 11000, .85),
+        scene("Revolver", "<b>Silicon.</b> Four 4-bit slices regroup for each phase, and every mode uses the same integer dequantization units.", s4, 9000),
+        scene("Results", "16.4 TOPS and <b>13.7 TOPS/W</b> at INT4, with scale and zero-point applied to every group of 32.", s5, 8000, .85),
+    ], 350)
 
 
 for slug, fn in [("elmoe-3d", elmoe), ("slicemoe", slicemoe), ("sevedo", sevedo), ("laflash", laflash),
