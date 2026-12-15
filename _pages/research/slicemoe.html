@@ -16,9 +16,9 @@ author_profile: true
 {% include explainers/slicemoe.html %}
 
 <div class="rs-psr">
-  <div class="p"><h4>Problem</h4><p>DRAM fits only a few experts; each Flash miss is ~10× slower and >50× more energy.</p></div>
-  <div class="s"><h4>Solution</h4><p>MSB/LSB slice caching (DBSC) + calibration-free Asymmetric Matryoshka Quantization (AMAT).</p></div>
-  <div class="r"><h4>Result</h4><p>Up to <b>2.37×</b> lower decode energy and <b>1.81×</b> faster, near high-bit accuracy.</p></div>
+  <div class="p"><h4>Problem</h4><p>DRAM holds only some of the experts. A miss reads from Flash, which is about 10× slower and takes over 50× more energy.</p></div>
+  <div class="s"><h4>Solution</h4><p>Cache experts as MSB and LSB slices (DBSC), cut the low-bit expert from the high-bit one (AMAT), and warm up the cache during prefill (PCW).</p></div>
+  <div class="r"><h4>Result</h4><p>Decode energy up to <b>2.37×</b> lower and decoding up to <b>1.81×</b> faster on DeepSeek-V2-Lite (<b>2.85×</b> and <b>1.64×</b> on Qwen1.5-MoE), near high-bit accuracy.</p></div>
 </div>
 <p class="rs-role"><b>My role.</b> Proposed bit-sliced expert caching and AMAT.</p>
 <details class="rs-figs"><summary>Figure from the paper</summary><figure><img src="{{ base_path }}/images/research/slicemoe/dbsc.png" alt="Conventional vs. dynamic bit-sliced caching" loading="lazy"><figcaption>Conventional vs. dynamic bit-sliced caching</figcaption></figure></details>
