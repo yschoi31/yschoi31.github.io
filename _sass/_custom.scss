@@ -162,14 +162,14 @@ figure.sb {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
-#sb-lf .sb-step, #sb-fx .sb-step { font-size: 0.68em; padding-left: 0.5em; padding-right: 0.3em; white-space: nowrap; }
-#sb-lf .sb-num, #sb-fx .sb-num { margin-right: 0.3em; }
+#sb-lf .sb-step, #sb-fx .sb-step, #sb-el .sb-step { font-size: 0.68em; padding-left: 0.5em; padding-right: 0.3em; white-space: nowrap; }
+#sb-lf .sb-num, #sb-fx .sb-num, #sb-el .sb-num { margin-right: 0.3em; }
 @media (max-width: 600px) {
-    #sb-lf .sb-num, #sb-fx .sb-num { display: none; }
+    #sb-lf .sb-num, #sb-fx .sb-num, #sb-el .sb-num { display: none; }
     #sb-lf .sb-step { font-size: 0.66em; }
-    #sb-fx .sb-step { font-size: 0.54em; padding-left: 0.3em; padding-right: 0; }
+    #sb-fx .sb-step, #sb-el .sb-step { font-size: 0.54em; padding-left: 0.3em; padding-right: 0; }
 }
-#sb-lf svg, #sb-fx svg { font-family: Arial, Helvetica, sans-serif; }
+#sb-lf svg, #sb-fx svg, #sb-el svg { font-family: Arial, Helvetica, sans-serif; }
 
 .sb-steps {
     display: grid;
