@@ -575,26 +575,32 @@ def slicemoe():
         s3 += G(P(f"M{246 + dx},{Y(v)} V{Y(lo)}", RED, 1.2, dash="2 2"), "fade", 1.5)
         s3 += G(G(C(246 + dx, Y(lo), 4.5, RED, "#fff", 1), "move", 1.1, f"--dy:{Y(v) - Y(lo)}px"), "fade", .3)
     s3 += P("M176,182 H232", INK, 2, f"{p}-k") + T(204, 174, "cut 2 bits", 11, 400, MUTED)
-    s3 += T(286, 290, "values collapse", 12, 800, RED, cls="fade", d=1.8)
-    # right: grid re-centred on the zero point
-    X = 494
-    t = 2.6
-    s3 += T(X + 40, 84, "4-bit", 12, 700) + T(X + 180, 84, "2-bit levels", 12, 700)
-    s3 += P(f"M{X},{zero} H{X + 258}", BLUE, 2.5)
-    s3 += grid(X, 80, range(-7, 9), G6, G3) + P(f"M{X},{zero} h80", BLUE, 2.5)
-    for v, l in ((8, "1111"), (-7, "0000")):
-        s3 += T(X - 6, Y(v) + 4, l, 11.5, 400, INK, "end")
-    s3 += T(X - 6, zero + 4, "zero 0111", 11.5, 800, BLUE, "end")
-    for dx, v in dots:
-        s3 += C(X + dx, Y(v + (1 if v > 0 else 0)), 4, INK, "#fff", 1)
-    lv = R(X + 140, Y(8), 80, 12 * st, BLUE_LT, "none", 0, 0, op=.45)
+    s3 += T(286, 290, "every value shifts down", 12, 800, RED, cls="fade", d=1.8)
+    # right: the levels follow the truncated zero point, then each value goes to its own level.
+    # q_low = q >> 2 and zp_low = 0110 >> 2 = 01, so value = 4 * (q_low - 1); the error stays within -1..+2 steps
+    X, zr, t = 494, zero + st, 2.6
+    Z = lambda v: zr - st * v
+    s3 += T(X + 40, 84, "4-bit", 12, 700) + T(X + 180, 84, "2-bit", 12, 700)
+    s3 += R(X, Z(9), 80, 15 * st, G6, G3, 0, 1.4) + "".join(P(f"M{X},{Z(v)} h80", G3, .8) for v in range(-6, 10))
+    s3 += P(f"M{X},{zr} H{X + 252}", BLUE, 2.5)
+    for v, l in ((9, "1111"), (-6, "0000")):
+        s3 += T(X - 6, Z(v) + 4, l, 11.5, 400, INK, "end")
+    s3 += T(X - 6, zr + 4, "zero 0110", 11.5, 800, BLUE, "end")
+    s3 += R(X + 140, Z(9), 80, 15 * st, "#f3f8fe", G3, 0, 1.2) + P(f"M{X + 140},{zr} h80", BLUE, 1.2)
+    lv = ""
     for v, l in ((8, "11"), (4, "10"), (0, "01"), (-4, "00")):
-        lv += P(f"M{X + 140},{Y(v)} h80", BLUE if v == 0 else BLUE_DK, 2.6 if v == 0 else 1.8) + T(X + 228, Y(v) - 5 if v == 0 else Y(v) + 4, l, 12, 800 if v == 0 else 700, BLUE if v == 0 else INK, "start")
-    s3 += G(G(lv, "move", t + 1.1, f"--dy:{3 * st}px"), "fade", t)
-    s3 += G(G(T(X + 180, 290, "zero falls between levels", 12, 700, RED), "fade quick", t + .2), "out quick", t + 1.3)
-    s3 += G(T(X + 180, 290, "0111 → 01: zero is on a level", 12, 800, BLUE), "fade", t + 1.8)
+        lv += P(f"M{X + 140},{Z(v)} h80", BLUE if v == 0 else BLUE_DK, 2.6 if v == 0 else 1.8)
+        lv += T(X + 226, Z(v) - 5 if v == 0 else Z(v) + 4, l, 12, 800 if v == 0 else 700, BLUE if v == 0 else INK, "start")
+    s3 += G(G(lv, "move", t + .6, f"--dy:{2 * st}px"), "fade", t)
+    for dx, v in [(10, 9), (24, 5), (38, 7), (50, 3), (66, 6), (14, -1), (34, 1), (58, -2), (70, -5), (26, -4), (44, -3)]:
+        lo = 4 * ((v + 6) // 4 - 1)
+        s3 += C(X + dx, Z(v), 4, INK, "#fff", 1)
+        s3 += G(P(f"M{X + 140 + dx},{Z(v)} V{Z(lo)}", BLUE, 1.2, dash="2 2"), "fade", t + 2.2) if v != lo else ""
+        s3 += G(G(C(X + 140 + dx, Z(lo), 4.5, BLUE, "#fff", 1), "move", t + 1.9, f"--dy:{Z(v) - Z(lo)}px"), "fade", t)
+    s3 += G(G(T(X + 180, 290, "zero point 0110 → 01", 12, 800, BLUE), "fade quick", t + .5), "out quick", t + 1.9)
+    s3 += T(X + 180, 290, "values go to the nearest level", 12, 800, BLUE, cls="fade", d=t + 2.3)
     # table
-    t = 5.2
+    t = 6.0
     s3 += P("M30,302 H770", G4, 1.2)
     s3 += T(40, 330, "PPL, 3-bit slice", 12.5, 700, INK, "start") + T(40, 346, "cut from a 6-bit expert", 11, 400, MUTED, "start")
     for i, (v, l, c) in enumerate([("3.7 × 10¹⁰", "plain truncation", RED), ("7.56", "AMAT", BLUE), ("7.29", "separate 3-bit copy", INK), ("7.01", "6-bit expert", INK)]):
@@ -685,7 +691,7 @@ def slicemoe():
     return svg(p, "SliceMoE: miss penalty, dynamic bit-sliced caching, asymmetric Matryoshka quantization, predictive cache warmup, results", [
         scene("Problem", "MoE models do not fit in DRAM, so most experts stay in Flash. <b>Every miss costs time and energy.</b>", s1, 7500, .9),
         scene("DBSC", "<b>Dynamic Bit-Sliced Caching.</b> Only high-score experts need all bits. The rest run on the MSB slice, so more experts fit.", s2, 10500, .85),
-        scene("AMAT", "<b>Asymmetric Matryoshka Quantization.</b> The low-bit expert is the front part of the high-bit one: no second copy, no calibration.", s3, 9000, .9),
+        scene("AMAT", "<b>Asymmetric Matryoshka Quantization.</b> The low-bit expert is the front part of the high-bit one: no second copy, no calibration.", s3, 10000, .9),
         scene("PCW", "<b>Predictive Cache Warmup.</b> Experts used often in prefill are likely to be used in early decode, so they are kept.", s4, 10500, .9),
         scene("Results", "Accuracy stays near the high-bit model with fewer misses. Gains are for the decode stage, at matched accuracy.", s5, 7500, .9),
     ], 372)
