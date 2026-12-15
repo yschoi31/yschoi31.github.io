@@ -3,7 +3,7 @@ Usage: python3 _tools/gen_explainers.py _includes/explainers
 Palette follows the LaFlash figures: ~70% neutral gray, ~20% blue, ~10% red.
 Each scene is a <g class="sc">; animation helpers (fade/pop/move/grow/flow) are styled in
 _sass/_custom.scss and driven by assets/js/storyboard.js."""
-import os, random, sys
+import os, random, re, sys
 
 OUT = sys.argv[1]
 os.makedirs(OUT, exist_ok=True)
@@ -82,7 +82,10 @@ def tile(x, y, w, h, big, label, sub=None, d=0.0, big_size=32):
     return G(s, "pop", d)
 
 
-def scene(name, cap, body, dur=None):
+def scene(name, cap, body, dur=None, pace=1):
+    """pace < 1 plays the scene faster by scaling every start time (--d) and constant-speed duration (--t)."""
+    if pace != 1:
+        body = re.sub(r"--([dt]):([\d.]+)s", lambda m: f"--{m[1]}:{float(m[2]) * pace:.2f}s", body)
     du = f' data-dur="{dur}"' if dur else ""
     return f'<g class="sc"{du} data-title="{esc(name)}" data-cap="{esc(cap)}">{body}</g>'
 
@@ -263,7 +266,7 @@ def sevedo():
 
 # ---------------------------------------------------------------------------
 def laflash():
-    """Redrawn from the paper figures (3-6, 9, 10, 11, 14, 16, 17) and played over time."""
+    """Redrawn from the paper figures (6, 9, 11, 14, 16, 17) and played over time."""
     p = "lf"
     AO = "#2a87f5"  # active outline
 
@@ -517,90 +520,6 @@ def laflash():
         if i:
             s5 += T(cx0 - 21 + 78 * i, 321, "▶", 12, 400, K, cls="fade", d=d + 1.5)
 
-    # ---- agent states (Fig. 3, 4) -------------------------------------------
-    def hexa(x, y, u, hh, fill=G6, cls=None, d=None):
-        c = 4
-        return (f'<path d="M{x},{y} l{c},{-hh / 2} h{u - 2 * c} l{c},{hh / 2} l{-c},{hh / 2} h{-(u - 2 * c)} Z" '
-                f'fill="{fill}" stroke="{K}" stroke-width="1.5"{a(cls, d)}/>')
-
-    def states(x0, name, labels, rows, t0, dt):
-        gx, gy, pit, cw, ch, rp = x0 + 78, 92, 42, 35, 34, 52
-        s = T(gx + 102, 34, name, 15, 700, K)
-        s += axes(gx - 10, gy - 22, 232, 190) + T(gx + 214, gy + 188, "Turns", 13, 400, K, "end")
-        for r, (lab, row) in enumerate(zip(labels, rows)):
-            y = gy + rp * r
-            s += T(gx - 18, y + 22, lab, 13, 400, K, "end")
-            for t, k in enumerate(row):
-                if k == "A":
-                    s += R(gx + pit * t, y, cw, ch, BLUE_LT, AO, 7, 1.8, "pop", round(t0 + dt * t, 2))
-                elif k == "D":
-                    s += R(gx + pit * t, y, cw, ch, "#f9f9f9", G3, 7, 1.8, "fade", round(t0 + dt * t, 2), "4 3")
-        return s, gx, gy, pit, cw, ch, rp
-
-    t0, dt = .6, 1.1
-    s1, gx, gy, pit, cw, ch, rp = states(2, "Tool Calls (0.1–100 s)", ["Request 0", "Request 1", "Request 2"],
-                                         ["ADDAD", "-ADDD", "--ADD"], t0, dt)
-    for r, c, n in [(0, 1, 1.6), (0, 4, .6), (1, 2, 2.6), (2, 3, 1.6)]:
-        x, y, w = gx + pit * c - 3.5, gy + rp * r + ch / 2, pit * n
-        s1 += P(f"M{x},{y - 20} V{y + 20}", RED, 2, cls="fade", d=round(t0 + dt * c - .2, 2))
-        s1 += lin(P(f"M{x},{y} H{x + w}", RED, 2, f"{p}-r"), "growx lin", round(t0 + dt * c, 2), round(dt * n, 2))
-    b, gx, gy, pit, cw, ch, rp = states(310, "Graph Transitions (~10 s)", ["Node A", "Node B", "Node C"],
-                                        ["ADDAD", "-ADDA", "--ADD"], t0, dt)
-    s1 += b
-    for (c, r0, r1) in [(0, 0, 1), (1, 1, 2), (2, 2, 0), (3, 0, 1)]:
-        xa, xb = gx + pit * c + cw - 3, gx + pit * (c + 1) + 4
-        ya, yb = gy + rp * r0 + (ch if r1 > r0 else 0), gy + rp * r1 + (0 if r1 > r0 else ch)
-        s1 += P(f"M{xa},{ya} L{xb},{yb}", RED, 2, f"{p}-r", "fade", round(t0 + dt * (c + 1) - .25, 2))
-    bx, by = 662, 260
-    s1 += T(bx + 54, 34, "State Amplification", 15, 700, K) + axes(bx - 10, 70, 134, by - 70)
-    for i, (lab, v) in enumerate([("LLMs", 1), ("Agents", 4.2)]):
-        s1 += lin(R(bx + 8 + 54 * i, by - 38 * v, 34, 38 * v, G6 if i == 0 else BLUE_LT, K if i == 0 else AO, 0, 2), "grow lin", 1.0 + .6 * i, .8 + 3 * i)
-        s1 += T(bx + 25 + 54 * i, by - 38 * v - 8, f"{v:.1f}×", 16, 700, K if i == 0 else RED, cls="pop", d=1.8 + 3.6 * i)
-        s1 += T(bx + 25 + 54 * i, by + 20, lab, 13, 400, K)
-    s1 += T(bx + 52, by + 38, "(loop workflow)", 11, 400, MUTED)
-    s1 += R(270, 334, 18, 14, BLUE_LT, AO, 3, 1.6) + T(296, 346, "Active states", 13, 400, K, "start")
-    s1 += R(410, 334, 18, 14, "#f9f9f9", G3, 3, 1.6, dash="3 2") + T(436, 346, "Dormant states", 13, 400, K, "start")
-
-    # ---- QLC-HBF (Fig. 5, 10) -----------------------------------------------
-    u, q0, rate = 14.5, .6, .13   # px per bus slot, start, seconds per slot
-
-    def pipe(lx, sx, name, dies, n, tr, ybus):
-        s = T(lx, 30, name, 16, 700, K, "start")
-        for die, y in dies:
-            s += T(lx, y + 11, f"Die {die}", 12.5, 400, K, "start")
-            s += lin(R(sx + u * die, y, u * tr, 13, G6, K, 0, 1.6), "growx lin", round(q0 + rate * die, 2), round(rate * tr, 2))
-        s += T(lx, ybus + 5, "Bus", 12.5, 400, K, "start")
-        s += lin(P(f"M{sx},{ybus} H{sx + u * tr - 2}", K, 1.6, f"{p}-a"), "growx lin", q0, round(rate * tr, 2))
-        for i in range(n):
-            s += hexa(sx + u * (tr + i), ybus, u, 14, cls="pop", d=round(q0 + rate * (tr + i), 2))
-        return s
-
-    s2 = pipe(16, 66, "SLC-HBF", [(i, 46 + 21 * i) for i in range(4)], 4, 4, 140)
-    s2 += pipe(258, 318, "QLC-HBF", [(0, 46), (1, 67), (2, 88), (14, 130)], 15, 15, 160)
-    s2 += T(340, 30, "4× capacity", 14, 700, BLUE, "start")
-    s2 += T(262, 121, "⋮", 14, 700, K, "start") + T(560, 121, "⋱", 14, 700, K, cls="fade", d=2)
-    s2 += T(318 + u * 7.5, 180, "α× longer read latency", 13.5, 700, RED, cls="fade", d=2.6)
-    s2 += P("M592,50 L750,122", RED, 1.8, cls="fade", d=3.4, dash="4 3")
-    s2 += T(784, 62, "α× larger parallelism", 13.5, 700, RED, "end", "fade", 3.4)
-    s2 += P("M16,198 H784", G4, 1.5)
-    h0 = 5.2
-    s2 += T(16, 222, "QLC page read latency", 14, 700, K, "start", "fade", h0 - .4)
-    for i, (lab, sens, us) in enumerate([("LSB", 1, 4), ("CSB", 2, 6), ("MSB", 6, 14), ("TSB", 6, 14)]):
-        y, fast = 236 + 27 * i, i < 2
-        s2 += T(16, y + 13, lab, 13, 400, K, "start", "fade", h0 - .2)
-        s2 += lin(R(56, y, 13 * us, 17, BLUE_LT if fast else G4, AO if fast else MUTED, 0, 1.6), "growx lin", h0, round(.11 * us, 2))
-        s2 += T(56 + 13 * us + 7, y + 13, f"{us} µs", 12.5, 700 if fast else 400, BLUE if fast else K, "start", "pop", round(h0 + .11 * us, 2))
-    for y, lab, c, d in [(236, "Fast", BLUE, h0 + .9), (290, "Slow", MUTED, h0 + 1.8)]:
-        s2 += G(P(f"M290,{y} h7 v44 h-7", c, 1.8) + T(304, y + 27, lab, 14, 700, c, "start"), "fade", d)
-    s2 += T(400, 222, "Planes required to keep the bus busy", 14, 700, K, "start", "fade", 7.2)
-    for j, (lab, n, c, fl, y) in enumerate([("Fast", 2, AO, BLUE_LT, 236), ("Slow", 6, MUTED, G4, 290)]):
-        for i in range(6):
-            x, on = 400 + 48 * i, i < n
-            s2 += R(x, y, 42, 44, "#fff", K if on else G3, 3, 1.6, "fade", 7.2) if not on else R(x, y, 42, 44, "#fff", K, 3, 1.8, "fade", 7.2)
-            if on:
-                s2 += G(R(x + 5, y + 13, 32, 18, fl, c, 2, 1.6) + T(x + 21, y + 26.5, lab, 11.5, 700, BLUE if j == 0 else DARK), "pop", round(7.7 + .7 * j + .12 * i, 2))
-    s2 += T(694, 264, "1/3", 20, 700, RED, "start", "pop", 9.3)
-
     # ---- results (Fig. 14, 16, 17) ------------------------------------------
     s6 = T(215, 28, "Normalized Throughput", 16, 700, K) + T(215, 46, "MiniMax-M2.7, loop workflow", 12, 400, MUTED)
     ax, sc6 = 142, 43
@@ -717,13 +636,11 @@ def laflash():
     sa += T(400, 346, "Write: fresh KV is buffered in HBM, then written back to QLC-HBF", 14, 700, BLUE, cls="fade", d=w0)
 
     return svg(p, "LaFlash explainer", [
-        scene("States", "Agents keep pausing. Counting dormant states, they hold <b>4.2×</b> the state that is active.", s1, 8500),
-        scene("CDA", "Same capacity. <b>CDA</b> keeps dormant states and reads them back; recomputing takes 2.7k× the latency.", s3, 10500),
-        scene("QLC", "QLC provides the capacity for CDA, but slow reads need many planes working in parallel. Its <b>fast pages</b> need only a third of them.", s2, 12000),
-        scene("System", "One HBM and seven QLC-HBF stacks around the GPU. HBM absorbs writes; QLC-HBF holds the states.", sa, 13500),
-        scene("Mapping", "When requests sleep and wake, prior mappings leave planes idle or blocks half-empty. <b>LaFlash</b> keeps both utilizations high.", s4, 13000),
-        scene("LaFlash", "Balance groups, absorb the residual in fast pages, and keep it balanced as states change: read latency <b>8 → 2.83</b>.", s5, 13500),
-        scene("Results", "QLC alone is slower than SLC. With CDA and the LaFlash mapping it becomes <b>7.04×</b> faster on average.", s6, 12500),
+        scene("CDA", "Same capacity. <b>CDA</b> keeps dormant states and reads them back; recomputing takes 2.7k× the latency.", s3, 8000, .75),
+        scene("System", "QLC gives 4× the capacity of SLC but reads slowly, so many planes must work in parallel. HBM absorbs the writes.", sa, 10000, .72),
+        scene("Mapping", "When requests sleep and wake, prior mappings leave planes idle or blocks half-empty. <b>LaFlash</b> keeps both utilizations high.", s4, 10000, .72),
+        scene("LaFlash", "Balance groups, absorb the residual in fast pages, and keep it balanced as states change: read latency <b>8 → 2.83</b>.", s5, 10000, .72),
+        scene("Results", "QLC alone is slower than SLC. With CDA and the LaFlash mapping it becomes <b>7.04×</b> faster on average.", s6, 8000, .6),
     ], 360)
 
 

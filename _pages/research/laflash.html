@@ -16,8 +16,8 @@ author_profile: true
 {% include explainers/laflash.html %}
 
 <div class="rs-psr">
-  <div class="p"><h4>Problem</h4><p>Agents pause often, and batch expansion evicts their dormant states, so contexts are recomputed when they resume.</p></div>
-  <div class="s"><h4>Solution</h4><p>Capacity-driven acceleration (CDA) retains them in QLC-HBF, with a mapping that keeps planes busy as states change. HBM buffering extends lifetime from 8 to 10.9 years.</p></div>
+  <div class="p"><h4>Problem</h4><p>Agents pause often, so they hold 4.2× the state that is active. Batch expansion evicts the dormant part and recomputes it on resume.</p></div>
+  <div class="s"><h4>Solution</h4><p>Capacity-driven acceleration (CDA) retains dormant states in QLC-HBF, with a mapping that keeps planes busy as states change. HBM buffering extends lifetime from 8 to 10.9 years.</p></div>
   <div class="r"><h4>Result</h4><p><b>7.04×</b> throughput and <b>10.96×</b> energy efficiency vs. SLC-HBF with batch expansion.</p></div>
 </div>
 <p class="rs-role"><b>My role.</b> Proposed capacity-driven acceleration on QLC-HBF.</p>
