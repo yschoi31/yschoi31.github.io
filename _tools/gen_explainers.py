@@ -64,7 +64,7 @@ def lin(inner, cls, d, t, extra=""):
 
 def markers(p):
     out = "<defs>"
-    for name, col in [("r", RED), ("b", BLUE), ("k", INK), ("m", MUTED)] + ([("a", K)] if p in ("lf", "fx", "el", "rt") else []):
+    for name, col in [("r", RED), ("b", BLUE), ("k", INK), ("m", MUTED)] + ([("a", K)] if p in ("lf", "fx", "el", "rt", "sv") else []):
         out += (f'<marker id="{p}-{name}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" '
                 f'markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="{col}"/></marker>')
     return out + "</defs>"
@@ -483,55 +483,198 @@ def slicemoe():
 
 # ---------------------------------------------------------------------------
 def sevedo():
+    """SVDQuant baseline (Fig. 1), then one scene per path: HGQ (Fig. 3-5) and SVD-MP (Fig. 6-9); results from Fig. 2 and Table II."""
     p = "sv"
-    s1 = title("SVD splits a layer into two costly paths")
-    s1 += R(40, 80, 120, 120, fill=G4, stroke="none", rx=4) + T(100, 146, "W", 22, 800, INK)
-    s1 += T(182, 148, "=", 24, 700)
-    s1 += R(205, 80, 24, 120, fill=DARK, stroke="none", rx=3, cls="pop", d=0.3)
-    s1 += R(240, 80, 110, 24, fill=DARK, stroke="none", rx=3, cls="pop", d=0.4)
-    s1 += T(378, 148, "+", 24, 700, cls="fade", d=0.6)
-    s1 += R(400, 80, 120, 120, fill=G6, stroke=LINE, rx=4, cls="pop", d=0.6) + T(460, 146, "R", 22, 800, MUTED, cls="fade", d=0.6)
-    s1 += T(278, 226, "low-rank, high precision", 12, 700, INK, cls="fade", d=0.5)
-    s1 += T(460, 226, "low-bit residual", 12, 700, MUTED, cls="fade", d=0.7)
-    for i, (lab, frac, val) in enumerate([("ops", 0.0251, "2.51%"), ("power", 0.46, "46%")]):
-        y = 104 + 36 * i
-        s1 += T(570, y + 13, lab, 12, 600, MUTED, "start")
-        s1 += R(620, y, max(4, 140 * frac), 18, fill=RED if i else G3, stroke="none", rx=3, cls="growx", d=1.0 + 0.4 * i)
-        s1 += T(628 + max(4, 140 * frac), y + 14, val, 12, 800, RED if i else INK, "start", "fade", 1.3 + 0.4 * i)
-    s1 += T(570, 86, "low-rank path", 12, 800, INK, "start")
-    s1 += takeaway("A tiny path burns half the power; group quant adds FP sums.", RED, 2.2)
+    RES, LR, RES_LT, LR_LT, LR_MID = BLUE, RED, BLUE_LT, RED_LT, "#f2a3a3"
 
-    s2 = title("HGQ: integer inside, float once")
-    random.seed(3)
-    base, gw, sgmax, levels, shifts = 220, 120, [26, 47, 110, 52], [27.5, 55, 110, 55], [">>2", ">>1", ">>0", ">>1"]
-    for g in range(4):
-        gx = 50 + gw * g
-        for b in range(8):
-            h = sgmax[g] if b == 4 else sgmax[g] * (0.35 + 0.65 * random.random())
-            s2 += R(gx + 6 + 13.5 * b, base - h, 9, h, fill=G3, stroke="none", rx=1.5, cls="grow", d=0.1 + 0.03 * b)
-        s2 += P(f"M{gx + 2},{base - levels[g]} L{gx + gw - 10},{base - levels[g]}", BLUE, 2.5, cls="growx", d=0.9 + 0.2 * g)
-        s2 += G(R(gx + 30, base + 12, 50, 24, fill="#fff", stroke=BLUE, rx=12) + T(gx + 55, base + 29, shifts[g], 13, 800, BLUE), "pop", 1.1 + 0.2 * g)
-    s2 += T(285, 78, "one FP16 scale per 128 · shift per 32", 12, 700, INK)
-    for i, (lab, col, bg) in enumerate([("INT MAC", INK, G6), ("shift ≫k", BLUE, BLUE_LT), ("INT accumulate", INK, G6), ("1 FP multiply", RED, RED_LT)]):
-        y = 74 + 48 * i
-        s2 += G(R(580, y, 180, 32, fill=bg, stroke=col) + T(670, y + 21, lab, 13, 700, col), "pop", 1.4 + 0.25 * i)
-    s2 += takeaway("75% of FP accumulations become integer shifts.", BLUE, 2.6)
+    def during(inner, on, off=None):
+        s = G(inner, "fade quick", on)
+        return G(s, "out quick", off) if off is not None else s
 
-    s3 = title("SVD-MP: high precision only where needed")
-    s3 += R(40, 70, 130, 150, fill=G6, stroke=LINE, rx=4) + T(105, 238, "L₁", 13, 800)
-    for i, y in enumerate([86, 158]):
-        s3 += R(40, y, 130, 12, fill=BLUE, stroke="none", rx=2, cls="growx", d=0.4 + 0.3 * i)
-    s3 += R(200, 70, 170, 66, fill=G6, stroke=LINE, rx=4) + T(285, 154, "L₂", 13, 800)
-    s3 += R(200, 70, 170, 14, fill=BLUE, stroke="none", rx=2, cls="growx", d=0.8)
-    s3 += T(285, 196, "salient channels, found offline", 12, 700, BLUE, cls="fade", d=1.2)
-    s3 += T(285, 214, "share one bit-sliced PE", 12, 400, MUTED, cls="fade", d=1.4)
-    s3 += tile(430, 64, 330, 100, "13.8 TOPS/W", "peak energy efficiency", "28 nm", 0.6, 28)
-    s3 += tile(430, 178, 330, 100, "−36.1%", "energy from HGQ", "vs. G32 group quantization", 1.1, 28)
-    return svg(p, "SeVeDo explainer", [
-        scene("Problem", "SVD makes 4-bit possible, but the tiny low-rank path takes 46% of power and group quantization adds FP sums.", s1),
-        scene("Idea 1", "Hierarchical group quantization: one FP scale per base group, power-of-two shifts per sub-group.", s2),
-        scene("Idea 2 · Result", "Only SVD-identified salient channels run at high precision: <b>13.8 TOPS/W</b> peak.", s3),
-    ])
+    def smooth(pts):
+        dd = f"M{pts[0][0]:.1f},{pts[0][1]:.1f}"
+        for i in range(len(pts) - 1):
+            a0, b, c, e = pts[max(i - 1, 0)], pts[i], pts[i + 1], pts[min(i + 2, len(pts) - 1)]
+            dd += (f" C{b[0] + (c[0] - a0[0]) / 6:.1f},{b[1] + (c[1] - a0[1]) / 6:.1f} "
+                   f"{c[0] - (e[0] - b[0]) / 6:.1f},{c[1] - (e[1] - b[1]) / 6:.1f} {c[0]:.1f},{c[1]:.1f}")
+        return dd
+
+    def tracks(on, opt):
+        """Two parallel paths shared by every scene. on: 0/1/None = active path; opt: number of paths already optimized."""
+        s = P("M14,33 H30 M30,20 V46 M30,20 H48 M30,46 H48 M752,20 H770 M752,46 H770 M770,20 V46 M770,33 H786", INK, 2)
+        for i, (n, base, new, col, lt) in enumerate([("Residual path", "INT4, group quantization", "HGQ", RES, RES_LT),
+                                                     ("Low-rank path", "FP16", "SVD-MP", LR, LR_LT)]):
+            y = 9 + 26 * i
+            act = on == i or on is None
+            s += R(48, y, 704, 22, (col if on == i else lt) if act else G5, "none", 4)
+            tc = "#fff" if on == i else (INK if act else MUTED)
+            s += T(62, y + 16, n, 13, 800, tc, "start")
+            s += T(400, y + 16, base if i >= opt else ("INT4 with integer shifts" if i == 0 else "mixed-precision INT"), 12, 400, tc)
+            if i < opt:
+                s += T(738, y + 16, new, 13, 800, tc, "end")
+        return s
+
+    def head(on, opt, s):
+        return tracks(on, opt) + T(400, 86, s, 16, 800, K)
+
+    def hbar(x, y, w, col, d, h=16):
+        return R(x, y, round(w, 1), h, col, "none", 0, cls="growx", d=d)
+
+    # ---- 1. SVDQuant baseline ----------------------------------------------
+    s1 = head(None, 0, "Baseline: SVDQuant splits each layer into two paths")
+    s1 += R(50, 112, 88, 88, G4, MUTED, 0, 1.4) + R(50, 164, 88, 9, LR, "none", 0) + T(94, 148, "W", 20, 800)
+    s1 += T(94, 218, "outlier channel", 11, 700, LR)
+    s1 += T(170, 164, "=", 22, 700)
+    s1 += G(R(246, 112, 88, 88, RES_LT, RES, 0, 1.6) + T(290, 162, "R", 20, 800, BLUE_DK), "move", .5, "--dx:-196px")
+    s1 += T(290, 218, "INT4, outliers removed", 12, 700, BLUE_DK, cls="fade", d=1.4)
+    s1 += T(420, 164, "+", 22, 700, cls="fade", d=1.2)
+    s1 += G(R(520, 112, 18, 88, LR_LT, LR, 0, 1.6) + R(520, 164, 18, 9, LR, "none", 0), "move", .5, "--dx:-470px")
+    s1 += G(T(558, 162, "×", 18, 700), "fade", 1.2)
+    s1 += G(R(580, 147, 88, 18, LR_LT, LR, 0, 1.6), "move", .5, "--dx:-530px;--dy:-35px")
+    s1 += T(529, 108, "L1", 12, 800, LR, cls="fade", d=1.4) + T(624, 140, "L2", 12, 800, LR, cls="fade", d=1.4)
+    s1 += T(600, 218, "FP16, rank 16, holds the outliers", 12, 700, LR, cls="fade", d=1.4)
+    s1 += P("M400,236 V352", G4, 1.3) + P("M30,232 H770", G4, 1.3)
+    s1 += T(215, 256, "FP accumulation for every group", 13, 700, INK, cls="fade", d=2.2)
+    s1 += T(585, 256, "Few operations, half of the power", 13, 700, INK, cls="fade", d=3.8)
+    for i, (l, v, w, c) in enumerate([("INT4 MAC", "1×", 3, MUTED), ("FP accumulator", "67.5×", 195, RES)]):
+        y = 272 + 28 * i
+        s1 += G(T(132, y + 13, l, 12, 400, INK, "end"), "fade", 2.3) + hbar(140, y, w, c, 2.5 + .3 * i) + T(146 + w, y + 13, v, 13, 800, INK, "start", "fade", 2.9 + .4 * i)
+    for i, (l, v, w, c) in enumerate([("operations", "2.51%", 5.6, MUTED), ("power", "46%", 103, LR)]):
+        y = 272 + 28 * i
+        s1 += G(T(502, y + 13, l, 12, 400, INK, "end") + R(510, y, 224, 16, G5, "none", 0), "fade", 3.9)
+        s1 += hbar(510, y, w, c, 4.1 + .3 * i) + T(518 + w, y + 13, v, 13, 800, INK, "start", "fade", 4.5 + .4 * i)
+    s1 += T(215, 344, "relative power", 11, 400, MUTED, cls="fade", d=2.3) + T(585, 344, "share of the low-rank path", 11, 400, MUTED, cls="fade", d=3.9)
+
+    # ---- 2. HGQ -------------------------------------------------------------
+    s2 = head(0, 1, "HGQ: one FP scale per base group, shifts inside")
+    x0, gw, base, H = 66, 84, 262, 138
+    peaks, sh = [.42, .19, 1.0, .095], [1, 2, 0, 3]
+    pts = []
+    for g, pk in enumerate(peaks):
+        wd = .10 if g == 2 else .19
+        for q in range(8):
+            t = (q + .5) / 8
+            pts.append((x0 + gw * (g + t), base - H * (.03 + (pk - .03) * 2.718281828 ** (-((t - .5625) / wd) ** 2 / 2))))
+    pts = [(x0, base - H * .05)] + pts + [(x0 + 4 * gw, base - H * .04)]
+    for e in range(4):
+        yy = base - H / 2 ** e
+        s2 += P(f"M{x0},{yy:.1f} H{x0 + 4 * gw}", G4, 1, dash="3 3") + T(x0 - 6, round(yy + 4, 1), ["Max", "1/2", "1/4", "1/8"][e], 10.5, 400, MUTED, "end")
+    s2 += f'<path d="{smooth(pts)} L{x0 + 4 * gw},{base} L{x0},{base} Z" fill="{G4}" stroke="none"/>' + P(smooth(pts), INK, 1.8)
+    for g in range(5):
+        s2 += P(f"M{x0 + gw * g},{base - H - 6} V{base + 4}", LINE, 1.2)
+    t0, t1 = .3, 2.4
+    for g, pk in enumerate(peaks):
+        gx = x0 + gw * g
+        s2 += G(G(P(f"M{gx + 3},{base - H * pk - 2:.1f} h{gw - 6}", INK, 2.5), "growx", t0 + .15 * g)
+                + G(R(gx + 14, base + 10, gw - 28, 22, G5, INK, 4, 1.4) + T(gx + gw / 2, base + 25, "FP16", 12, 700, INK), "pop", t0 + .15 * g), "out quick", t1)
+        y2 = base - H / 2 ** sh[g]
+        s2 += G(P(f"M{gx + 3},{y2:.1f} h{gw - 6}", RES, 3), "fade quick", t1 + .2) if pk == 1 else \
+            G(G(P(f"M{gx + 3},{y2:.1f} h{gw - 6}", RES, 3), "move", t1 + .2, f"--dy:{(H / 2 ** sh[g] - H * pk):.1f}px"), "fade quick", t1 + .2)
+        s2 += G(R(gx + 14, base + 10, gw - 28, 22, RES_LT, RES, 4, 1.4) + T(gx + gw / 2, base + 25, f"≫ {sh[g]}", 13, 800, BLUE_DK), "pop", t1 + .8 + .12 * g)
+    s2 += during(T(x0 + 2 * gw, 112, "group quantization: FP16 scale per 32 channels", 12, 700, INK), t0, t1)
+    s2 += during(T(x0 + 2 * gw, 112, "one FP16 scale per 128, power-of-two shift per 32", 12, 700, RES), t1 + .3)
+    # accumulation flow (Fig. 4c)
+    ax, t2 = 456, 4.0
+    s2 += P("M428,100 V296", G4, 1.3)
+    order = [2, 0, 1, 3]
+    for i, g in enumerate(order):
+        yy = 104 + 27 * i
+        k = sh[g]
+        s2 += G(G(R(ax + 46 + 22 * k, yy, 118, 21, "#fff", INK, 3, 1.4) + T(ax + 105 + 22 * k, yy + 15, f"INT MAC {g}", 12, 700), "move", t2 + .5 + .12 * i, f"--dx:{-22 * k}px"), "fade", t2)
+        s2 += G(R(ax, yy, 38, 21, RES_LT, RES, 3, 1.4) + T(ax + 19, yy + 15, f"≫ {k}", 12, 800, BLUE_DK), "fade", t2)
+    s2 += G(P(f"M{ax},217 H{ax + 240}", INK, 1.6) + R(ax + 46, 223, 190, 23, RES, "none", 3) + T(ax + 141, 239, "INT accumulation", 12.5, 700, "#fff"), "fade", t2 + 1.4)
+    s2 += G(P(f"M{ax + 141},247 V262", INK, 2, f"{p}-k") + R(ax + 46, 265, 190, 23, G4, INK, 3, 1.4) + T(ax + 141, 281, "× base scale, FP once", 12.5, 700), "fade", t2 + 2.0)
+    s2 += G(T(742, 180, "−75%", 20, 800, RES) + T(742, 197, "FP accum.", 11, 700), "pop", t2 + 2.4)
+    t3 = t2 + 2.7
+    s2 += P("M30,304 H770", G4, 1.2)
+    s2 += G(T(96, 324, "Energy", 12, 700, INK, "end") + T(96, 341, "relative", 10.5, 400, MUTED, "end"), "fade", t3)
+    for i, (l, e, acc, c) in enumerate([("G32", 100, "84.27%", G3), ("G128", 57.0, "83.43%", G3), ("HGQ", 63.9, "84.18%", RES)]):
+        yy = 310 + 18 * i
+        s2 += G(T(146, yy + 12, l, 12, 800 if i == 2 else 400, RES if i == 2 else INK, "end") + T(600, yy + 12, acc, 12, 800 if i == 2 else 400, RES if i == 2 else INK), "fade", t3)
+        s2 += hbar(154, yy, 3.4 * e, c, t3 + .1 + .2 * i, 14) + T(160 + 3.4 * e, yy + 12, f"{e:g}", 12, 700, RES if i == 2 else INK, "start", "fade", t3 + .6 + .2 * i)
+    s2 += T(462, 358, "−36.1%", 15, 800, RES, cls="fade", d=t3 + 1.2)
+    s2 += G(T(690, 331, "ViT-Base", 11, 700, MUTED) + T(690, 346, "top-1 accuracy", 11, 400, MUTED), "fade", t3)
+
+    # ---- 3. SVD-MP ----------------------------------------------------------
+    s3 = head(1, 2, "SVD-MP: high precision only for sensitive channels")
+    s3 += T(215, 112, "Offline SVD finds the sensitive part", 13, 700)
+    wy = 126
+    s3 += R(40, wy, 84, 84, LR_LT, MUTED, 0, 1.3) + T(82, wy + 36, "W", 18, 800) + R(40, wy + 54, 84, 10, LR, "none", 0)
+    s3 += T(146, wy + 48, "=", 18, 700)
+    s3 += R(168, wy, 20, 84, LR_LT, MUTED, 0, 1.3) + R(168, wy + 54, 20, 10, LR, "none", 0, 0, "move", .5, extra="--dx:-86px")
+    s3 += T(206, wy + 48, "×", 16, 700)
+    s3 += R(224, wy, 32, 32, "#fff", MUTED, 0, 1.3)
+    for k in range(4):
+        s3 += R(224 + 8 * k, wy + 8 * k, 8, 8, [LR, LR_MID, LR_LT, LR_LT][k], "none", 0)
+    s3 += T(274, wy + 22, "×", 16, 700)
+    s3 += R(292, wy, 100, 32, LR_LT, MUTED, 0, 1.3) + R(292, wy, 100, 9, LR, "none", 0, 0, "growx", 1.4)
+    s3 += T(178, wy - 4 + 102, "L1", 12, 800) + T(240, wy + 46, "S", 12, 800) + T(342, wy + 46, "L2", 12, 800)
+    s3 += G(T(82, wy + 98, "outlier channel", 11, 700, LR), "fade", .4)
+    s3 += G(T(310, wy + 72, "largest singular", 11, 700, LR) + T(310, wy + 86, "values", 11, 700, LR), "fade", 1.5)
+    # reorder and assign precision
+    t1 = 2.6
+    s3 += P("M30,240 H410", G4, 1.2) + P("M424,104 V304", G4, 1.3)
+    s3 += G(T(112, 256, "activation", 11, 700) + T(318, 256, "weight", 11, 700), "fade", t1)
+    cols = [2, 6, 9]
+    a_, w_ = "", ""
+    for k in range(12):
+        if k > 2:
+            a_ += R(46 + 11 * k, 262, 11, 36, LR_LT, "#fff", 0, .8)
+            w_ += R(252 + 11 * k, 262, 11, 36, LR_LT, "#fff", 0, .8)
+    for k, c in enumerate(cols):
+        a_ += R(46 + 11 * k, 262, 11, 36, LR, "#fff", 0, .8, "move", t1 + .5, extra=f"--dx:{11 * (c - k)}px")
+        w_ += R(252 + 11 * k, 262, 11, 36, LR, "#fff", 0, .8, "move", t1 + .5, extra=f"--dx:{11 * (c - k)}px")
+    s3 += G(a_ + w_, "fade", t1)
+    s3 += G(R(46, 262, 33, 36, LR, "none", 0) + R(252, 262, 33, 36, LR, "none", 0), "fade", t1 + 1.4)
+    s3 += G(T(62, 285, "16b", 11.5, 800, "#fff") + T(128, 285, "INT8", 12, 700, LR) + T(268, 285, "8b", 11.5, 800, "#fff") + T(334, 285, "INT4", 12, 700, LR), "fade", t1 + 1.5)
+    # bit-sliced PE
+    t2 = 4.6
+    s3 += T(598, 112, "One bit-sliced integer PE", 13, 700)
+    s3 += G(R(444, 122, 320, 92, "#fff", LR, 6, 1.6) + T(456, 140, "Sensitive channels", 12, 800, LR, "start") + T(752, 140, "INT16 × INT8, 4 cycles", 12, 400, INK, "end"), "fade", t2 - .4)
+    for k, (i1, i2, sft) in enumerate([("7:0", "3:0", "+0"), ("7:0", "7:4", "+4"), ("15:8", "3:0", "+8"), ("15:8", "7:4", "+12")]):
+        xx = 455 + 76 * k
+        s3 += R(xx, 150, 70, 54, G5, "none", 4)
+        s3 += G(R(xx, 150, 70, 54, LR_LT, LR, 4, 1.4) + T(xx + 35, 168, f"A[{i1}]", 11.5, 700) + T(xx + 35, 183, f"W[{i2}]", 11.5, 700) + T(xx + 35, 198, f"shift {sft}", 10.5, 400), "pop", t2 + .3 * k)
+    s3 += G(R(444, 224, 320, 76, "#fff", LINE, 6, 1.6) + T(456, 242, "The rest", 12, 800, INK, "start") + T(752, 242, "INT8 × INT4, 1 cycle", 12, 400, INK, "end"), "fade", t2 + 1.2)
+    s3 += G(R(455, 250, 70, 42, G5, LINE, 4, 1.2) + T(490, 268, "A[7:0]", 11.5, 700) + T(490, 283, "W[3:0]", 11.5, 700), "pop", t2 + 1.5)
+    t3 = t2 + 2.1
+    s3 += P("M30,308 H770", G4, 1.2)
+    for i, (l, v, pct) in enumerate([("Energy", 25, "−75%"), ("Area", 54, "−46%")]):
+        yy = 316 + 22 * i
+        s3 += G(T(96, yy + 12, l, 12, 700, INK, "end") + R(104, yy, 360, 15, G4, "none", 0) + T(456, yy + 12, "FP16", 11, 400, INK, "end"), "fade", t3)
+        s3 += hbar(104, yy, 3.6 * v, LR, t3 + .4 + .2 * i, 15) + T(512, yy + 13, pct, 16, 800, LR, cls="fade", d=t3 + .9 + .2 * i)
+    s3 += G(T(660, 329, "Accuracy loss within 0.2%p", 12.5, 700) + T(660, 346, "ViT-Base; energy on Llama2-7B", 11, 400, MUTED), "fade", t3 + 1.2)
+
+    # ---- 4. Results ---------------------------------------------------------
+    s4 = head(None, 2, "Both paths in one heterogeneous core")
+    bw = lambda x, y, w, h, t, sub=None, st=INK, f="#fff", tc=INK: (R(x, y, w, h, f, st, 3, 1.5) + T(x + w / 2, y + h / 2 + (0 if sub else 4), t, 12, 700, tc)
+                                                                  + (T(x + w / 2, y + h / 2 + 14, sub, 10.5, 400, tc if f != "#fff" else MUTED) if sub else ""))
+    s4 += G(R(30, 104, 296, 148, "#eef5fd", RES, 6, 2) + T(178, 122, "Residual Matrix Core", 13, 800, BLUE_DK)
+            + bw(40, 190, 72, 52, "Quant", "cache 2 KB") + bw(120, 130, 120, 32, "WMEM 16 KB") + bw(120, 170, 120, 72, "Tensor PE", "16 × 16 × 4, INT4") + bw(248, 130, 68, 112, "Accum."), "fade", .1)
+    s4 += G(bw(40, 130, 72, 52, "HGQ", "unit", RES, RES, "#fff"), "pop", .9)
+    s4 += G(R(30, 262, 296, 78, "#fdf0f0", LR, 6, 2) + T(178, 280, "Low-rank Vector Core", 13, 800, LR)
+            + bw(40, 288, 72, 42, "WMEM", "1 KB") + bw(248, 288, 68, 42, "Accum."), "fade", .4)
+    s4 += G(bw(120, 288, 120, 42, "Bit-sliced SIMD PE", "SVD-MP", LR, LR, "#fff"), "pop", 1.2)
+    s4 += T(474, 112, "Energy efficiency (TOPS/W)", 13, 700)
+    cb = 300
+    s4 += P(f"M346,{cb} H604", INK, 1.5)
+    for gi, (nm, col, lt, vs) in enumerate([("MEGA.mini", LINE, G4, [(13.4, "peak"), (8.13, "DGGAN"), (9.40, "LDM")]), ("SeVeDo", BLUE, BLUE_MID, [(13.8, "peak"), (12.7, "ViT-B"), (13.4, "Llama2")])]):
+        for k, (v, l) in enumerate(vs):
+            xx, h = 350 + 132 * gi + 40 * k, v * 11.4
+            d = 1.6 + .9 * gi + .2 * k
+            s4 += R(xx, round(cb - h, 1), 34, round(h, 1), lt if k == 0 else col, "none", 0, cls="grow", d=d)
+            s4 += T(xx + 17, round(cb - h - 6, 1), f"{v:g}" if v != 9.4 else "9.40", 12, 800, BLUE if gi else INK, cls="fade", d=d + .5) + T(xx + 17, cb + 14, l, 10.5, 400, MUTED)
+        s4 += T(350 + 132 * gi + 57, cb + 33, nm, 12.5, 800, BLUE if gi else INK)
+    for i, (b, l, sub) in enumerate([("13.8", "TOPS/W peak, INT4", "28 nm, 0.9 V"), ("−54%", "energy", "vs. baseline design"), ("8.19", "TOPS, residual path", "250 MHz")]):
+        yy = 104 + 80 * i
+        s4 += G(R(626, yy, 146, 70, G6, "none", 8) + T(640, yy + 30, b, 22, 800, BLUE, "start") + T(640, yy + 47, l, 11.5, 700, INK, "start") + T(640, yy + 61, sub, 10.5, 400, MUTED, "start"), "pop", 3.6 + .25 * i)
+
+    return svg(p, "SeVeDo: SVDQuant baseline, HGQ for the residual path, SVD-MP for the low-rank path, results", [
+        scene("Baseline", "SVD moves outliers into a small low-rank path, so the residual fits INT4. <b>Both paths are still expensive in hardware.</b>", s1, 8000, .85),
+        scene("HGQ", "<b>Residual path.</b> Each group of 32 rounds its scale to a power of two, so groups add up in integer and use FP once per 128.", s2, 11000, .85),
+        scene("SVD-MP", "<b>Low-rank path.</b> SVD shows which channels are sensitive before runtime. Only those get INT16 × INT8.", s3, 10500, .85),
+        scene("Results", "Efficiency stays close to the peak on real models. MEGA.mini (ISSCC’25) model results are projected to 0.9 V, as in the paper.", s4, 8000, .85),
+    ], 372)
 
 
 # ---------------------------------------------------------------------------

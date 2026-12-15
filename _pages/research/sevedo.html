@@ -11,14 +11,14 @@ author_profile: true
 <div class="rs-meta"><span class="rs-badge acc">ISCAS 2026</span><span class="rs-badge role">1st author</span><span class="rs-links"><a href="https://arxiv.org/abs/2512.12930">arXiv</a></span></div>
 <div class="rs-authors"><u><b>Yuseon Choi</b></u>, Sangjin Kim, Jungjun Oh, Byeongcheol Kim, Hoi-Jun Yoo</div>
 
-<p class="rs-concept">An accelerator for SVD-based 4-bit transformers, using hierarchical group quantization and SVD-guided mixed precision.</p>
+<p class="rs-concept">SVDQuant splits each layer into a 4-bit residual path and a small high-precision path. SeVeDo runs the two on separate cores and optimizes each one.</p>
 
 {% include explainers/sevedo.html %}
 
 <div class="rs-psr">
-  <div class="p"><h4>Problem</h4><p>The low-rank path is 2.51% of operations but 46% of power; group quantization needs FP sums.</p></div>
-  <div class="s"><h4>Solution</h4><p>Hierarchical group quantization (shift-based sub-scales) and SVD-guided mixed precision.</p></div>
-  <div class="r"><h4>Result</h4><p><b>13.8 TOPS/W</b> peak in 28 nm; HGQ saves 36.1% energy.</p></div>
+  <div class="r"><h4>Baseline · SVDQuant</h4><p>Accurate at 4 bits, but the residual path needs an FP accumulation per group, and the FP16 low-rank path takes 46% of power for 2.51% of operations.</p></div>
+  <div class="s"><h4>Residual path · HGQ</h4><p>One FP scale per 128 channels and a power-of-two shift per 32. <b>75%</b> fewer FP accumulations, <b>36.1%</b> less energy.</p></div>
+  <div class="p"><h4>Low-rank path · SVD-MP</h4><p>SVD identifies sensitive channels offline, and only those use INT16 × INT8. <b>75%</b> less energy than FP16.</p></div>
 </div>
 <p class="rs-role"><b>My role.</b> Proposed HGQ, SVD-MP, and the heterogeneous accelerator.</p>
 <details class="rs-figs"><summary>Figure from the paper</summary><figure><img src="{{ base_path }}/images/research/sevedo/architecture.png" alt="Overall architecture" loading="lazy"><figcaption>Overall architecture</figcaption></figure></details>
