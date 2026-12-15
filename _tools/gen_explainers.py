@@ -57,9 +57,14 @@ def G(inner, cls=None, d=None, extra=None):
     return f"<g{a(cls, d, extra)}>{inner}</g>"
 
 
+def lin(inner, cls, d, t, extra=""):
+    """Group whose animation runs for exactly t seconds (pair with the .lin / .draw classes)."""
+    return G(inner, cls, d, f"--t:{t}s" + (";" + extra if extra else ""))
+
+
 def markers(p):
     out = "<defs>"
-    for name, col in [("r", RED), ("b", BLUE), ("k", INK), ("m", MUTED)] + ([("a", K)] if p == "lf" else []):
+    for name, col in [("r", RED), ("b", BLUE), ("k", INK), ("m", MUTED)] + ([("a", K)] if p in ("lf", "fx") else []):
         out += (f'<marker id="{p}-{name}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" '
                 f'markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="{col}"/></marker>')
     return out + "</defs>"
@@ -269,9 +274,6 @@ def laflash():
     """Redrawn from the paper figures (5, 6, 9, 10, 11, 14, 16, 17) and played over time."""
     p = "lf"
     AO = "#2a87f5"  # active outline
-
-    def lin(inner, cls, d, t, extra=""):
-        return G(inner, cls, d, f"--t:{t}s" + (";" + extra if extra else ""))
 
     def star(cx, cy, r, cls=None, d=None):
         import math
@@ -700,62 +702,422 @@ def laflash():
 
 # ---------------------------------------------------------------------------
 def flashx():
+    """Redrawn from the paper figures (1, 2, 4, 5, 6, 8-11) and played over time. Fig. 4 is the main scene."""
     p = "fx"
-    s1 = title("Reusing experience skips steps, but search scales O(N)")
-    s1 += T(40, 98, "no retrieval", 12, 700, MUTED, "start")
-    for i in range(10):
-        s1 += R(150 + 32 * i, 82, 28, 26, fill=G6, stroke=LINE, rx=4, cls="pop", d=0.05 * i)
-    s1 += T(40, 162, "retrieval", 12, 700, INK, "start")
-    s1 += R(150, 146, 118, 26, fill=RED_LT, stroke=RED, rx=4, cls="growx", d=0.8)
-    s1 += T(209, 164, "search", 12, 800, RED, cls="fade", d=1.0)
-    for i in range(2):
-        s1 += R(272 + 32 * i, 146, 28, 26, fill=BLUE_LT, stroke=BLUE, rx=4, cls="pop", d=1.3 + 0.1 * i)
-    s1 += R(600, 70, 140, 170, fill=G6, stroke=LINE, rx=10) + T(670, 94, "experience bank", 12, 800, INK) + T(670, 110, "on SSD", 11, 400, MUTED)
+    AO, K1 = "#2a87f5", f"{p}-a"
+    IMG = "{{ base_path }}/images/research/flashx/"
+
+    def img(n, x, y, w, h, cls=None, d=None):
+        return f'<image href="{IMG}{n}" x="{x}" y="{y}" width="{w}" height="{h}" preserveAspectRatio="none"{a(cls, d)}/>'
+
+    def rot(x, y, s, size=12, w=400, fill=K):
+        return f'<g style="transform-box:view-box" transform="rotate(-90 {x} {y})">' + T(x, y, s, size, w, fill) + "</g>"
+
+    def draw(dd, col, d, t, sw=2.4):
+        return f'<path d="{dd}" pathLength="1" fill="none" stroke="{col}" stroke-width="{sw}" class="draw" style="--d:{d}s;--t:{t}s"/>'
+
+    def axes(x, y, w, h):
+        return P(f"M{x},{y + h} H{x + w}", K, 2, K1) + P(f"M{x},{y + h} V{y}", K, 2, K1)
+
+    # ---- small vs. large experience bank (Fig. 4) ---------------------------
+    Z = .3106
+    z = lambda v: round(v * Z, 1)
+
+    def B(x0, y0, x1, y1, fill="#fff", stroke=K, sw=1.6, cls=None, d=None, dash=None):
+        return R(z(x0), z(y0), round((x1 - x0) * Z, 1), round((y1 - y0) * Z, 1), fill, stroke, 0, sw, cls, d, dash)
+
+    def L(x, y, s, size=13, w=400, fill=K, anchor="middle", cls=None, d=None):
+        return T(z(x), z(y), s, size, w, fill, anchor, cls, d)
+
+    def pic(n, x0, y0, x1, y1, cls=None, d=None):
+        return img(n + ".jpg", z(x0), z(y0), round((x1 - x0) * Z, 1), round((y1 - y0) * Z, 1), cls, d)
+
+    def line(pts, stroke=K, sw=1.8, arrow=True, cls=None, d=None, dash=None):
+        return P("M" + " L".join(f"{z(x)},{z(y)}" for x, y in pts), stroke, sw, (f"{p}-m" if stroke == MUTED else K1) if arrow else None, cls, d, dash)
+
+    def face(x, y, good, d):
+        x, y = z(x), z(y)
+        m = f"M{x - 4},{y + 2} q4,4 8,0" if good else f"M{x - 4},{y + 5} q4,-4 8,0"
+        return G(C(x, y, 8, "#fff", K, 1.4) + C(x - 3, y - 2, 1, K, "none", 0) + C(x + 3, y - 2, 1, K, "none", 0) + P(m, K, 1.4), "pop", d)
+
+    s1 = L(255, 68, "Experience bank", 15) + B(24, 100, 488, 1245, G6) + B(40, 173, 472, 497, G4)
+    s1 += L(255, 150, "Large bank", 13) + L(255, 222, "Small bank", 13)
+    s1 += pic("bank_s", 54, 245, 457, 483) + pic("bank_l", 54, 512, 457, 1232)
+    s1 += B(551, 547, 774, 725) + pic("start", 555, 551, 771, 722) + L(663, 773, "t = 0 s")
+    s1 += L(880, 455, "Small bank", 13.5, 700, K, "end") + L(880, 850, "Large bank", 13.5, 700, K, "end")
+    s1 += B(554, 46, 965, 111) + L(760, 90, "top-1 ≥ threshold?", 12.5) + B(554, 1163, 965, 1227) + L(760, 1207, "top-1 ≥ threshold?", 12.5)
+    s1 += line([(488, 393), (538, 393), (538, 78), (552, 78)], arrow=False) + line([(488, 781), (538, 781), (538, 1195), (552, 1195)], arrow=False)
+    FX = [895, 1171, 1446, 1722, 1997, 2272]
     for i in range(6):
-        s1 += R(615, 220 - 20 * i, 110, 14, fill=G3, stroke="none", rx=3, cls="pop", d=0.8 + 0.25 * i)
-    s1 += P("M598,180 C480,250 260,240 215,178", RED, 3, marker=f"{p}-r", cls="fade flow", d=1.6)
-    s1 += T(470, 160, "all keys over PCIe", 12, 700, RED, cls="fade", d=1.6)
-    s1 += takeaway("As the bank grows, the search eats the savings.", RED, 2.4, 300)
+        s1 += L(FX[i] + 112, 651, f"t = {3.2 * (i + 1):.1f} s", 13, 400, K, "middle", "fade", .9 if i == 0 else round(1.4 + 1.7 * (i - 1) + 1.3, 2))
+    s1 += line([(780, 626), (890, 515)], sw=2, cls="fade", d=.6) + line([(780, 648), (890, 757)], sw=2, cls="fade", d=.6)
+    tile = {"s0": (155, 246, 255, 361), "s1": (357, 246, 457, 361), "s3": (55, 366, 154, 481),
+            "l0": (155, 246, 255, 361), "l1": (257, 514, 356, 629), "l2": (55, 875, 154, 990), "l3": (357, 1115, 457, 1230)}
+    small = [("ks0", "top-1", True), ("ks1", "top-240", False), None, ("ks3", "top-2k", False), None]
+    large = [(f"kl{i}", "top-1", True) for i in range(4)]
 
-    s2 = title("Search inside the NAND")
-    for i in range(4):
-        x = 60 + 92 * i
-        s2 += R(x, 70, 80, 96, fill=G6, stroke=LINE)
-        s2 += R(x + 6, 76, 68, 16, fill=BLUE, stroke="none", rx=3)
-        for j in range(3):
-            s2 += R(x + 6, 98 + 20 * j, 68, 16, fill=G4, stroke="none", rx=3)
-        s2 += T(x + 40, 88, "keys", 10, 800, "#fff")
-        s2 += P(f"M{x + 40},168 L{x + 40},196", BLUE, 3, marker=f"{p}-b", cls="fade flow fast", d=0.6)
-        s2 += G(R(x + 10, 200, 60, 30, fill=BLUE_LT, stroke=BLUE) + T(x + 40, 220, "CIF", 12, 800, BLUE_DK), "fade", 0.4)
-    s2 += T(237, 252, "one compute-in-flash unit per plane", 12, 700, INK, cls="fade", d=0.8)
-    s2 += G(R(470, 200, 70, 30, fill=BLUE_LT, stroke=BLUE) + T(505, 220, "top-k", 12, 800, BLUE_DK), "move", 1.8, "--dx:-60px;--dy:0px")
-    s2 += P("M546,215 L600,215", INK, 2.5, marker=f"{p}-k", cls="fade", d=2.4)
-    s2 += G(R(606, 196, 120, 38, fill=G6, stroke=INK) + T(666, 220, "robot SoC", 12, 800), "fade", 2.4)
-    s2 += T(470, 100, "pSLC keys: fast sensing", 12, 600, INK, "start", "fade", 0.3)
-    s2 += T(470, 122, "planes searched in parallel", 12, 600, INK, "start", "fade", 0.9)
-    s2 += takeaway("Only the best matches leave the flash.", BLUE, 2.6, 300)
+    def rollout(up, steps):
+        s = ""
+        fy = 428 if up else 670
+        fr = "s" if up else "l"
+        s += G(B(FX[0], fy, FX[0] + 224, fy + 176, "#fff", LINE) + pic(fr + "0", FX[0] + 4, fy + 4, FX[0] + 220, fy + 172), "fade", .9)
+        for i, st in enumerate(steps):
+            b = round(1.4 + 1.7 * i, 2)
+            x, cx = FX[i] + 167, FX[i] + 245
+            kx = FX[i] + 112
+            t = lambda o: round(b + o, 2)
+            # key goes to the bank
+            ky = (328, 413) if up else (860, 945)
+            s += G(B(kx - 28, ky[0], kx + 28, ky[1], G4) + rot(z(kx + 9), z(sum(ky) / 2), "key", 11.5), "pop", b)
+            path = [(kx, 328), (kx, 33), (520, 33), (520, 276), (480, 276)] if up else [(kx, 945), (kx, 1241), (520, 1241), (520, 1021), (496, 1021)]
+            s += G(G(line(path, MUTED, 1.8, cls="flow"), "fade", t(.05)), "out", t(1.2))
+            # nearest experience comes back
+            if st:
+                s += G(B(*tile[fr + str(i)], "none", BLUE, 3.2, "pop", t(.45)), "out", t(1.5))
+            rail = [(967, 78), (cx, 78), (cx, 146)] if up else [(967, 1195), (cx, 1195), (cx, 1128)]
+            ly = 115 if up else 1160
+            if st:
+                n, lab, good = st
+                s += G(line(rail), "fade", t(.6)) if i == len(steps) - 1 else G(G(line(rail), "fade", t(.6)), "out", t(1.6))
+                y0 = 148 if up else 992
+                box = B(cx - 84, y0, cx + 84, y0 + 134, "#fff", K, 1.8)
+                if up:
+                    box += L(cx, 184, lab, 11.5) + pic(n, cx - 81, 196, cx + 81, 279)
+                else:
+                    box += L(cx, 1114, lab, 11.5) + pic(n, cx - 81, 995, cx + 81, 1078)
+                s += G(box, "pop", t(.7)) + L(cx - 47, ly + 16, "hit", 14, 700, AO, "middle", "pop", t(.7)) + face(cx + 63, ly if up else 1160, good, t(.8))
+            else:
+                s += G(B(cx - 84, 148, cx + 84, 282, "#fff", RED, 1.8, dash="5 4"), "pop", t(.7)) + L(cx, 132, "miss", 14, 700, RED, "middle", "pop", t(.7))
+            dy = 302 if up else 866
+            s += G(B(cx - 88, dy, cx + 82, dy + 105) + L(cx - 3, dy + 40, "2-step" if st else "full-step", 12.5, 700, AO if st else RED) + L(cx - 3, dy + 88, "denoise", 12), "pop", t(1.0))
+            # next frame
+            nx = FX[i + 1]
+            last = i == len(steps) - 1
+            s += line([(cx, 407), (cx, 515), (nx - 3, 515)] if up else [(cx, 866), (cx, 757), (nx - 3, 757)], cls="fade", d=t(1.2))
+            s += G(B(nx, fy, nx + 224, fy + 176, "#fff", (RED if up else BLUE) if last else LINE, 3.4 if last else 1.6) +
+                   pic(fr + str(i + 1), nx + 4, fy + 4, nx + 220, fy + 172), "pop" if last else "fade", t(1.35))
+        return s
 
-    s3 = title("Scan only where the robot is")
+    s1 += rollout(True, small) + rollout(False, large)
+    s1 += L(2340, 1010, "top-k: rank in the", 11.5, 400, MUTED) + L(2340, 1055, "large bank", 11.5, 400, MUTED)
+
+    # ---- warm start (Fig. 1) ------------------------------------------------
+    rnd = random.Random(7)
+
+    def noise(x, y, s, lv, cls=None, d=None):
+        n, q = 9, s / 9
+        out = f'<rect x="{x}" y="{y}" width="{s}" height="{s}" fill="#fff" stroke="{K}" stroke-width="1.6"/>'
+        for col in (K, MUTED, G3):
+            dd = "".join(f"M{x + q * i:.1f},{y + q * j:.1f}h{q:.1f}v{q:.1f}h-{q:.1f}z" for i in range(n) for j in range(n) if rnd.random() < lv * .4)
+            if dd:
+                out += f'<path d="{dd}" fill="{col}"/>'
+        return G(out, cls, d)
+
+    def action(x, y, d):
+        pts = [(10, 30), (24, 19), (38, 14), (52, 24), (66, 35), (80, 37), (94, 26)]
+        s = R(x, y, 104, 50, "#fff", K, 0, 1.8) + P("M" + " L".join(f"{x + i},{y + j}" for i, j in pts), K, 1.8)
+        return G(s + "".join(C(x + i, y + j, 4, "#fff", K, 1.6) for i, j in pts), "pop", d)
+
+    dx, dw, st = 128, 36, 51
+    s2 = T(20, 34, "Full denoising", 17, 700, K, "start") + T(20, 214, "Warm start", 17, 700, BLUE, "start")
+    s2 += noise(52, 62, 46, 1) + P("M102,85 H122", K, 1.8, K1) + T(75, 126, "noise", 12.5)
     for i in range(10):
-        x, y = 60 + 84 * (i % 5), 74 + 74 * (i // 5)
-        hit = i == 6
-        s3 += R(x, y, 74, 62, fill=BLUE_LT if hit else G6, stroke=BLUE if hit else G4, sw=2.5 if hit else 1.2, rx=8)
-        for k in range(3):
-            s3 += R(x + 10, y + 12 + 14 * k, 54, 9, fill=BLUE if hit else G3, stroke="none", rx=2)
-    s3 += G(C(181, 250, 9, INK, "none") + T(196, 254, "robot joint state", 11, 700, INK, "start"), "pop", 0.4)
-    s3 += P("M181,240 L181,214", INK, 2.5, marker=f"{p}-k", cls="fade", d=0.6)
-    s3 += G(R(154, 198, 54, 9, fill=BLUE_MID, stroke="none", rx=2), "move", 2.0, "--dx:300px;--dy:0px")
-    s3 += G(R(500, 74, 260, 136, fill=G6, stroke="none", rx=12) +
-            T(520, 104, "clustered by proprioception", 12, 700, INK, "start") +
-            T(520, 134, "scan one cluster", 13, 800, BLUE, "start") +
-            T(520, 158, "append new experience", 13, 800, BLUE, "start") +
-            T(520, 182, "no re-indexing", 13, 800, BLUE, "start"), "pop", 0.8)
-    s3 += takeaway("Experience reuse that scales with the robot's lifetime.", BLUE, 2.4, 312)
+        x, d = dx + st * i, round(.8 + .5 * i, 2)
+        s2 += R(x, 50, dw, 72, "#fff", G3, 0, 1.6) + rot(x + dw / 2 + 5, 86, "DiT", 13, 400, G3)
+        s2 += G(R(x, 50, dw, 72, G4, K, 0, 1.8) + rot(x + dw / 2 + 5, 86, "DiT", 13), "fade", d)
+        s2 += noise(x + 7, 130, 22, max(0, .9 - .1 * i), "pop", round(d + .3, 2))
+    ax = dx + st * 10 + 6
+    s2 += P(f"M{ax - 18},85 H{ax + 8}", K, 1.8, K1, "fade", 5.8) + action(ax + 14, 60, 5.9) + T(ax + 66, 130, "action", 12.5) + T(ax + 66, 150, "10 steps", 15, 700, K, cls="pop", d=6)
+    s2 += P("M20,178 H780", G4, 1.5)
+    s2 += R(dx, 230, st * 8 - 15, 72, "#fff", RED, 0, 1.8, "fade", 2.2, "5 4") + T(dx + st * 4 - 8, 262, "Skip denoising steps", 16, 700, RED, cls="fade", d=2.2) + T(dx + st * 4 - 8, 284, "(10 → 2)", 15, 700, RED, cls="fade", d=2.2)
+    for i in (8, 9):
+        x, d = dx + st * i, round(2.6 + .5 * (i - 8), 2)
+        s2 += R(x, 230, dw, 72, "#fff", G3, 0, 1.6) + rot(x + dw / 2 + 5, 266, "DiT", 13, 400, G3)
+        s2 += G(R(x, 230, dw, 72, BLUE_LT, AO, 0, 1.8) + rot(x + dw / 2 + 5, 266, "DiT", 13), "fade", d)
+    s2 += P(f"M{ax - 18},265 H{ax + 8}", K, 1.8, K1, "fade", 3.6) + action(ax + 14, 240, 3.7) + T(ax + 66, 310, "action", 12.5) + T(ax + 66, 330, "2 steps", 15, 700, BLUE, cls="pop", d=3.8)
+    s2 += img("start.jpg", 20, 322, 80, 62) + R(20, 322, 80, 62, "none", K, 0, 1.6) + P("M102,353 H126", K, 1.8, K1, "fade", .6)
+    s2 += G(R(132, 330, 54, 46, "#fff", K, 0, 1.8) + T(159, 358, "VLM", 14), "pop", .7) + P("M188,353 H212", K, 1.8, K1, "fade", 1)
+    s2 += G("".join(noise(220 + 5 * o, 341 - 5 * o, 26, .7) for o in (2, 1, 0)) + T(272, 359, "Key", 14, 400, K, "start"), "pop", 1.1) + P("M302,353 H340", K, 1.8, K1, "fade", 1.4)
+    bank = (f'<path d="M350,336 v36 a46,9 0 0 0 92,0 v-36" fill="{G6}" stroke="{K}" stroke-width="1.8"/>'
+            f'<ellipse cx="396" cy="336" rx="46" ry="9" fill="#fff" stroke="{K}" stroke-width="1.8"/>')
+    s2 += bank + T(396, 366, "Bank", 14) + P("M446,353 H478", K, 1.8, K1, "fade", 1.8)
+    s2 += T(484, 350, "closest", 12.5, 700, BLUE, "start", "fade", 1.9) + T(484, 366, "success", 12.5, 700, BLUE, "start", "fade", 1.9)
+    s2 += G(noise(dx + st * 8 + 1, 336, 34, .22) + R(dx + st * 8 + 1, 336, 34, 34, "none", AO, 0, 2.4), "pop", 2.0)
+    s2 += P(f"M{dx + st * 8 + 18},333 V308", BLUE, 2, f"{p}-b", "fade", 2.3)
+
+    # ---- bank scaling (Fig. 2) ----------------------------------------------
+    import math
+    gb = [.01, .1, .7, 2.8, 9, 22.5, 44.6]
+    Q0, QT = .6, 4.6
+
+    def plot(x0, yv, lo, hi, col, dots, d0=Q0):
+        X = lambda v: x0 + 24 + (math.log10(v) + 2) * 62
+        Yv = lambda v: 300 - (v - lo) / (hi - lo) * 220
+        s, span = "", X(gb[-1]) - X(gb[0])
+        tm = lambda v: round(d0 + QT * (X(v) - X(gb[0])) / span, 2)
+        for i in range(len(gb)):
+            if i:
+                s += draw(f"M{X(gb[i - 1]):.1f},{Yv(yv[i - 1]):.1f} L{X(gb[i]):.1f},{Yv(yv[i]):.1f}", col, tm(gb[i - 1]), round(tm(gb[i]) - tm(gb[i - 1]), 2))
+            s += C(round(X(gb[i]), 1), round(Yv(yv[i]), 1), 3.6, dots, "none", 0, "pop", tm(gb[i]))
+        return s, X, Yv, tm
+
+    def frame(x0, ttl, ticks, Yv, X, lab):
+        s = T(x0 + 140, 34, ttl, 16, 700, K) + axes(x0, 58, 300, 242)
+        for v in ticks:
+            s += P(f"M{x0 - 5},{Yv(v):.1f} H{x0}", K, 1.6) + T(x0 - 10, round(Yv(v) + 4.5, 1), str(v), 13, 400, K, "end")
+        for v, n in [(.01, "0.01"), (.1, "0.1"), (1, "1"), (10, "10"), (100, "100")]:
+            s += P(f"M{X(v):.1f},300 v5", K, 1.6) + T(round(X(v), 1), 321, n, 13)
+        return s + T(x0 + 148, 346, "Experience bank size (GB)", 13.5) + rot(x0 - 44, 180, lab, 13.5)
+
+    xa, xb = 66, 466
+    cu, X, Yv, tm = plot(xa, [43.4, 52.3, 55.7, 57.7, 58.8, 59.1, 59.8], 42, 61, RED, K)
+    s3 = frame(xa, "Task success", [44, 48, 52, 56, 60], Yv, X, "Success rate (%)")
+    s3 += P(f"M{xa},{Yv(56.7):.1f} H{xa + 285}", K, 1.8, dash="4 4") + T(round(X(44.6) - 7, 1), round(Yv(56.7) + 18, 1), "Full denoising", 13.5, 400, K, "end") + cu
+    s3 += T(X(.1) + 6, round(Yv(57.6), 1), "Experience reuse", 13.5, 700, RED, cls="fade", d=3.2)
+    s3 += lin(P(f"M{X(44.6):.1f},62 V300", MUTED, 1.4, dash="4 3"), "move lin", Q0, QT, f"--dx:{X(.01) - X(44.6):.1f}px")
+    h1, X, Yv, tm = plot(xb, [69, 86, 92, 93, 95, 97, 98], 0, 105, K, K)
+    h2, *_ = plot(xb, [43.4, 57, 61.5, 62.4, 64, 65.5, 66.3], 0, 105, AO, AO)
+    s3 += frame(xb, "Hit rate and skipped compute", [20, 40, 60, 80, 100], Yv, X, "Rate (%)")
+    for v in (20, 40, 60, 80, 100):
+        s3 += P(f"M{xb},{Yv(v):.1f} H{xb + 285}", G3, 1.2, dash="3 4")
+    s3 += h1 + h2 + T(X(4), round(Yv(82), 1), "Hit rate", 13.5, 700, K, cls="fade", d=3.4) + T(X(4), round(Yv(50), 1), "Compute skipped", 13.5, 700, AO, cls="fade", d=3.4)
+    s3 += lin(P(f"M{X(44.6):.1f},62 V300", MUTED, 1.4, dash="4 3"), "move lin", Q0, QT, f"--dx:{X(.01) - X(44.6):.1f}px")
+    s3 += T(400, 384, "OpenWAM-α on VLABench", 12, 400, MUTED)
+
+    # ---- proprioception-aware clustering (Fig. 8) ---------------------------
+    k4 = .365
+    px, py = (lambda v: round(252 + (v - 850) * k4, 1)), (lambda v: round(62 + (v - 160) * k4, 1))
+    s4 = T(118, 34, "Robot state", 16, 700, K) + img("robot.png", 8, 78, 226, 244)
+    s4 += T(404, 34, "Experience clusters", 16, 700, K)
+    for nm, o in [("open", 0), ("mid", 233), ("closed", 466)]:
+        pts = [(920, 373 + o), (1092, 211 + o), (1624, 211 + o), (1450, 373 + o)]
+        s4 += f'<polygon points="{" ".join(f"{px(x)},{py(y)}" for x, y in pts)}" fill="#f7f7f7" stroke="{MUTED}" stroke-width="1.5"/>'
+        s4 += rot(px(886), py(292 + o), nm, 13, 700)
+    s4 += P(f"M{px(920)},{py(842)} V{py(170)}", K, 1.6, K1) + T(px(935), py(186), "gripper", 12, 400, MUTED, "start")
+    s4 += T(px(1180), py(885), "position · rotation", 12, 400, MUTED)
+    CL = {1: (1113, 261, 1212, 246), 2: (1127, 321, 1212, 358), 3: (1300, 253, 1402, 246), 4: (1330, 315, 1420, 352), 5: (1510, 257, 1470, 318),
+          6: (1093, 550, 1110, 492), 7: (1288, 502, 1262, 572), 8: (1420, 548, 1470, 496), 9: (1150, 773, 1120, 718), 10: (1425, 733, 1400, 806)}
+    rc = random.Random(4)
+
+    def blob(c, fill, stroke, sw):
+        x, y, rx, ry, th = CL[c][0], CL[c][1], 74, 25, -.22
+        pts = []
+        for i in range(24):
+            q = i * math.pi / 12
+            u, v = rx * math.cos(q), ry * math.sin(q)
+            pts.append(f"{px(x + u * math.cos(th) - v * math.sin(th))},{py(y + u * math.sin(th) + v * math.cos(th))}")
+        return f'<polygon points="{" ".join(pts)}" fill="{fill}" stroke="{stroke}" stroke-width="{sw}"/>'
+
+    for c, (x, y, lx, ly) in CL.items():
+        s4 += G(blob(c, G4, MUTED, 1.4) + T(px(lx), py(ly) + 4, f"C{c}", 12.5), "fade", 1.9)
+        if c == 7:
+            s4 += G(blob(c, BLUE_LT, BLUE, 2.6) + T(px(lx), py(ly) + 4, "C7", 12.5, 700, BLUE), "fade", 3.6)
+        for i in range(7):
+            q, r0 = rc.random() * 6.28, math.sqrt(rc.random())
+            s4 += C(px(x + 56 * r0 * math.cos(q)), py(y + 15 * r0 * math.sin(q) - 12 * r0 * math.cos(q)), 2.7, DARK, "#fff", .6, "pop", round(.3 + rc.random() * 1.2, 2))
+    s4 += G(C(px(1288), py(502), 6, BLUE, "#fff", 1.6), "move", 2.9, f"--dx:{px(560) - px(1288):.0f}px;--dy:40px")
+    s4 += T(602, 34, "Search", 16, 700, K, "start")
+    s4 += T(602, 66, "Keys scanned", 13.5, 700, K, "start")
+    s4 += T(602, 88, "exhaustive", 12, 400, K, "start") + R(602, 94, 170, 17, G3, "none", 0, 0, "growx", 3.8) + T(770, 88, "100%", 13, 700, K, "end", "pop", 4.4)
+    s4 += T(602, 132, "one cluster", 12, 400, K, "start") + R(602, 138, 15.3, 17, BLUE, "none", 0, 0, "growx", 4.4) + T(624, 152, "≈9%", 15, 700, BLUE, "start", "pop", 4.9)
+    s4 += T(602, 192, "True top-1 still found", 13.5, 700, K, "start") + R(602, 200, 170, 17, "#fff", G3, 0, 1.4) + R(602, 200, 159, 17, BLUE, "none", 0, 0, "growx", 5.2)
+    s4 += T(602, 236, "93.5% of queries", 13, 700, BLUE, "start", "pop", 5.9)
+    nx, ny = px(1362), py(306)
+    s4 += G(C(nx, ny, 5.4, RED, "#fff", 1.6), "pop", 6.6)
+    s4 += T(602, 278, "New experience", 13.5, 700, RED, "start", "fade", 6.6) + T(602, 297, "added to its cluster,", 12.5, 400, K, "start", "fade", 6.8) + T(602, 314, "no re-clustering", 12.5, 400, K, "start", "fade", 6.8)
+    s4 += T(400, 384, "Scan ratio and top-1 retention measured on VLABench", 12, 400, MUTED)
+
+    # ---- CBA architecture (Fig. 5) ------------------------------------------
+    def poly(pts, fill="#fff", sw=1.6, stroke=K):
+        return f'<polygon points="{" ".join(f"{z(x)},{z(y)}" for x, y in pts)}" fill="{fill}" stroke="{stroke}" stroke-width="{sw}" stroke-linejoin="round"/>'
+
+    def halo(x, y, s, size=13):
+        return (f'<text x="{z(x)}" y="{z(y)}" font-size="{size}" fill="{K}" text-anchor="middle" stroke="#f2f2f2" stroke-width="4" '
+                f'paint-order="stroke" stroke-linejoin="round">{s}</text>')
+
+    def hump(x, w, yb, hh, col):
+        return f'<path d="M{z(x - w / 2)},{z(yb)} Q{z(x)},{z(yb - 2 * hh)} {z(x + w / 2)},{z(yb)}" fill="none" stroke="{col}" stroke-width="1.7"/>'
+
+    nd = L(533, 88, "NAND Die", 16, 700) + poly([(24, 132), (42, 109), (1024, 109), (1042, 132)]) + poly([(24, 132), (1042, 132), (755, 524), (311, 524)])
+    for q in [[(54, 147), (1012, 147), (951, 230), (115, 230)], [(124, 240), (941, 240), (881, 324), (186, 324)],
+              [(193, 335), (872, 335), (812, 418), (254, 418)], [(260, 429), (806, 429), (746, 512), (320, 512)]]:
+        nd += poly(q, G6)
+    for x0, x1 in [(466, 499), (600, 570)]:
+        nd += line([(x0, 147), (x1, 512)], K, 4, False) + line([(x0, 145), (x1, 514)], "#fff", 1.6, False)
+    nd += halo(533, 205, "Hybrid pSLC/TLC Plane", 14)
+    cd = poly([(24, 988), (42, 1010), (1024, 1010), (1042, 988)]) + poly([(311, 595), (755, 595), (1042, 988), (24, 988)])
+    for q, f_ in [([(320, 611), (746, 611), (783, 662), (283, 662)], G6), ([(275, 674), (791, 674), (834, 732), (232, 732)], G6),
+                  ([(230, 743), (836, 743), (886, 812), (180, 812)], G4), ([(173, 824), (893, 824), (941, 890), (125, 890)], G6),
+                  ([(114, 902), (952, 902), (1002, 971), (63, 971)], G6)]:
+        cd += poly(q, f_)
+    cd += L(533, 796, "CMOS Periphery", 14) + L(533, 955, "Control Circuits", 14) + L(533, 1072, "CMOS Die", 16, 700)
+    sc = G(nd, "move", .5, "--dx:0px;--dy:-14px") + G(cd, "move", .5, "--dx:0px;--dy:14px")
+    sc += G(L(238, 576, "Hybrid-Bonding", 13.5, 700, BLUE), "fade", 1.3)
+    sc += G(f'<path d="M{z(175)},{z(420)} C{z(118)},{z(490)} {z(118)},{z(610)} {z(175)},{z(684)}" fill="none" stroke="{BLUE}" stroke-width="2" marker-start="url(#{p}-b)" marker-end="url(#{p}-b)"/>', "fade", 1.3)
+    tri = lambda y: poly([(1408, y), (1550, y), (1480, y + 24)], K, 0)
+    pl = L(1480, 72, "Hybrid pSLC/TLC Plane", 14.5, 700) + B(1150, 98, 1808, 408, G6, "none", 0) + B(1150, 418, 1808, 490, G6, "none", 0)
+    for r in range(3):
+        for c in range(4):
+            x, y = 1165 + 161 * c, 138 + 92 * r
+            for o in (2, 1, 0):
+                pl += B(x + 8 * o, y - 7 * o, x + 129 + 8 * o, y + 50 - 7 * o, "#fff", K, 1.3)
+            pl += L(x + 64, y + 38, "TLC", 11.5)
+    for c in range(4):
+        pl += B(1165 + 161 * c, 430, 1310 + 161 * c, 480, "#fff", AO, 1.8) + L(1237 + 161 * c, 468, "pSLC", 11.5, 400, BLUE)
+    pl += rot(z(1124), z(253), "values", 12.5) + L(1138, 470, "keys", 12.5, 700, BLUE, "end")
+    sc += G(pl, "fade", 1.6)
+    cc = tri(508) + L(1480, 590, "Control Circuits", 14.5, 700) + B(1150, 604, 1808, 724, G6, "none", 0) + L(1136, 652, "SAs", 12.5, anchor="end") + L(1136, 711, "PBs", 12.5, anchor="end")
+    for c in range(4):
+        x = 1165 + 161 * c
+        cc += poly([(x, 620), (x + 145, 620), (x + 72, 652)]) + B(x, 677, x + 145, 714) + P(f"M{z(x)},{z(685)} L{z(x + 15)},{z(695.5)} L{z(x)},{z(706)}", K, 1.3)
+    sc += G(cc, "fade", 2.1)
+    pe = tri(748) + L(1480, 836, "CMOS Periphery", 14.5, 700) + B(1150, 857, 1808, 1092, G4, "none", 0)
+    pe += B(1172, 876, 1786, 967, "#fff", RED, 2.2) + L(1480, 938, "Compute in Flash (CIF)", 15, 700, RED)
+    for i, n in enumerate(["Ctrlr.", "SRAM", "PHY"]):
+        pe += B(1172 + 210 * i, 983, 1366 + 210 * i, 1074) + L(1269 + 210 * i, 1044, n, 13.5)
+    sc += G(pe, "fade", 2.6)
+    vt = line([(1838, 158), (1918, 40)], K, 1.4, False, dash="3 3") + line([(1838, 490), (1918, 527)], K, 1.4, False, dash="3 3")
+    vt += L(2240, 72, "Cell Read", 14.5, 700) + L(2240, 138, "TLC 3b/Cell", 13) + line([(1948, 248), (2536, 248)], K, 1.7, False) + hump(2015, 100, 248, 88, K)
+    vt += "".join(hump(2110 + 63.5 * i, 38, 248, 88, K) for i in range(7))
+    vt += L(2240, 308, "pSLC 1b/Cell", 13, 700, BLUE) + line([(1948, 419), (2536, 419)], K, 1.7, False) + hump(2015, 100, 419, 88, AO) + hump(2340, 340, 419, 88, AO)
+    vt += L(2240, 490, "pSLC reads ~3× faster", 13.5, 700, BLUE)
+    sc += G(vt, "fade", 3.2)
+    bf = line([(1838, 664), (1918, 620)], K, 1.4, False, dash="3 3") + line([(1838, 726), (1918, 1085)], K, 1.4, False, dash="3 3")
+    bf += L(2240, 652, "Shared Page Buffer", 14.5, 700) + L(2240, 722, "TLC programming", 12.5, 400, MUTED)
+    bf += R(z(1944), z(843), z(2540) - z(1944), 25.8, G4, K, 4, 1.6)
+    for i, n in enumerate(["LSB", "CSB", "MSB"]):
+        x = 1967 + 188.5 * i
+        bf += L(x + 86, 806, n, 13) + B(x, 861, x + 172, 908) + P(f"M{z(x)},{z(872)} L{z(x + 18)},{z(884.5)} L{z(x)},{z(897)}", K, 1.3) + L(x + 86, 990, f"PB{i}", 13, 700, BLUE)
+    bf += L(2240, 1062, "pSLC key search", 12.5, 700, BLUE)
+    sc += G(bf, "fade", 3.8)
+    # keys flow from the pSLC row, through the bonded interface, into the search engine
+
+    def hop(x0, y0, x1, y1, d, t):
+        m = lin(C(z(x1), z(y1), 4.6, BLUE, "#fff", 1.2), "move lin", d, t, f"--dx:{z(x0) - z(x1):.1f}px;--dy:{z(y0) - z(y1):.1f}px")
+        return G(G(m, "fade quick", d), "out quick", round(d + t, 2))
+
+    for k in range(3):
+        d = round(4.7 + .95 * k, 2)
+        sc += hop(705, 470, 534, 470, d, .45) + hop(534, 470, 534, 778, round(d + .45, 2), .75)
+        for c in range(4):
+            x = 1165 + 161 * c
+            sc += G(G(B(x, 430, x + 145, 480, BLUE_MID, BLUE, 1.8) + L(x + 72, 468, "pSLC", 11.5, 700, "#fff"), "fade quick", d), "out quick", round(d + .45, 2))
+            sc += hop(x + 72, 490, x + 72, 695, round(d + .2, 2), .5) + hop(x + 72, 714, x + 72, 900, round(d + .7, 2), .5)
+        x = 1967 + 188.5 * k
+        sc += G(B(x, 861, x + 172, 908, BLUE_MID, BLUE, 1.8) + L(x + 86, 899, f"page {k}", 11.5, 700, "#fff"), "fade quick", round(d + .6, 2))
+    sc += G(B(1172, 876, 1786, 967, RED, RED, 2) + L(1480, 938, "Compute in Flash (CIF)", 15, 700, "#fff"), "fade", 5.6)
+    sc += T(400, 378, "Keys are compared on the CMOS die, right under the plane that stores them", 14, 700, BLUE, cls="fade", d=5.6)
+
+    # ---- in-flash search (Fig. 5, 6) ----------------------------------------
+    H0, HU = .7, .42      # start, seconds per pSLC read
+    s5 = T(150, 28, "CBA NAND, per plane", 16, 700, K)
+    s5 += R(14, 42, 272, 118, G6, K, 2, 1.8) + T(24, 60, "NAND die", 12.5, 700, K, "start") + T(276, 60, "values: dense TLC", 12, 400, MUTED, "end")
+    for r in range(2):
+        for c in range(4):
+            s5 += R(26 + 63 * c, 69 + 25 * r, 57, 20, "#fff", K, 0, 1.4) + T(54.5 + 63 * c, 83.5 + 25 * r, "TLC", 11.5)
+    for c in range(4):
+        s5 += R(26 + 63 * c, 122, 57, 20, BLUE_LT, AO, 0, 1.8) + T(54.5 + 63 * c, 136.5, "pSLC", 11.5, 700, BLUE)
+    s5 += T(150, 155, "keys: fast pSLC (3× faster reads)", 11.5, 400, BLUE)
+    s5 += "".join(P(f"M{60 + 90 * i},162 V186", AO, 1.8, f"{p}-b") for i in range(3)) + T(196, 179, "bonding", 11.5, 400, MUTED)
+    s5 += R(14, 190, 272, 152, G6, K, 2, 1.8) + T(24, 208, "CMOS die", 12.5, 700, K, "start") + T(276, 208, "reused TLC latches", 12, 400, MUTED, "end")
+    for c in range(3):
+        x = 26 + 84 * c
+        s5 += R(x, 216, 78, 22, "#fff", AO, 0, 1.8) + T(x + 39, 231.5, f"PB{c}", 12.5) + P(f"M{x + 39},240 V254", AO, 1.8, f"{p}-b")
+        s5 += R(x, 258, 78, 26, "#fff", AO, 0, 1.8) + T(x + 39, 276, f"CIF{c}", 12.5) + P(f"M{x + 39},286 V302", K, 1.6, K1)
+        for i in range(c, 11, 3):
+            t = round(H0 + HU * (i + 1), 2)
+            s5 += G(G(R(x, 216, 78, 22, BLUE_MID, BLUE, 0, 2) + T(x + 39, 231.5, f"page {i}", 12.5, 700, "#fff") + R(x, 258, 78, 26, BLUE, BLUE, 0, 2) + T(x + 39, 276, f"CIF{c}", 12.5, 700, "#fff"), "fade quick", t), "out quick", round(t + HU * 2.53, 2))
+    s5 += R(26, 306, 246, 24, "#fff", K, 0, 1.8) + T(149, 322.5, "Top-1", 12.5)
+    tx, u = 376, 34
+    end = 12
+    CT = 2.53
+
+    def seg(y, h, t0, t1, lab, fill, stroke, hexa=False):
+        t1c = min(t1, end)
+        if t0 >= end:
+            return ""
+        x, w = tx + u * t0, u * (t1c - t0)
+        shp = (f'<path d="M{x:.1f},{y + h / 2} l5,{-h / 2} H{x + w - 5:.1f} l5,{h / 2} l-5,{h / 2} H{x + 5:.1f} Z" fill="{fill}" stroke="{stroke}" stroke-width="1.5"/>' if hexa
+               else R(round(x, 1), y, round(w, 1), h, fill, stroke, 0, 1.5))
+        return lin(shp, "growx lin", round(H0 + HU * t0, 2), round(HU * (t1c - t0), 2)) + (T(round(x + w / 2, 1), y + h / 2 + 4.5, str(lab), 12, 400, K, cls="fade", d=round(H0 + HU * t0 + .1, 2)) if w > 14 else "")
+
+    s5 += T(316, 34, "One CIF per plane (Lincoln, pSLC)", 14.5, 700, K, "start") + T(784, 34, "CIF-bound", 13.5, 700, RED, "end")
+    s5 += T(316, 60, "Read", 12.5, 400, K, "start") + T(316, 87, "CIF", 12.5, 400, K, "start")
+    s5 += seg(44, 22, 0, 1, 0, G6, K) + seg(44, 22, 1, 2, 1, G6, K)
+    for i in range(5):
+        e = 1 + CT * (i + 1)
+        s5 += seg(71, 22, 1 + CT * i, e, i, G6, K) + seg(44, 22, e, e + 1, i + 2, G6, K)
+        a0 = 2 if i == 0 else 1 + CT * i + 1
+        if a0 < end:
+            w = min(e, end) - a0
+            s5 += R(round(tx + u * a0 + 3, 1), 46, round(u * w - 6, 1), 18, "#fff", RED, 0, 1.5, "fade", round(H0 + HU * a0, 2), "4 3")
+    s5 += T(316, 128, "Three interleaved CIFs (FlashX)", 14.5, 700, BLUE, "start") + T(784, 128, "Sensing-bound", 13.5, 700, BLUE, "end")
+    s5 += T(316, 154, "Read", 12.5, 400, K, "start")
+    for i in range(12):
+        s5 += seg(138, 22, i, i + 1, i, G6, K)
+    for c in range(3):
+        s5 += T(316, 182 + 22 * c, f"PB{c}", 12.5, 400, K, "start") + T(316, 252 + 22 * c, f"CIF{c}", 12.5, 400, K, "start")
+        for i in range(c, 11, 3):
+            s5 += seg(168 + 22 * c, 18, i + 1, i + 1 + CT, i, "#e4effd", AO, True) + seg(238 + 22 * c, 18, i + 1, i + 1 + CT, i, "#8fbcf0", BLUE)
+    s5 += lin(P(f"M{tx + u * end},40 V302", MUTED, 1.4, dash="4 3"), "move lin", H0, round(HU * end, 2), f"--dx:{-u * end}px")
+    e = round(H0 + HU * end, 2)
+    s5 += T(316, 332, "Search throughput (GB/s per die)", 12.5, 700, K, "start")
+    for i, (lab, v) in enumerate([("Lincoln", 2.13), ("FlashX", 5.46)]):
+        y = 341 + 24 * i
+        s5 += T(316, y + 14, lab, 12.5, 700 if i else 400, BLUE if i else K, "start") + R(tx, y, round(52 * v, 1), 18, BLUE if i else G3, "none", 0, 0, "growx", e)
+        s5 += T(round(tx + 52 * v + 7, 1), y + 14, f"{v}", 13.5, 700, BLUE if i else K, "start", "pop", round(e + .7, 2))
+    s5 += T(784, 382, "2.57×", 22, 700, RED, "end", "pop", round(e + .9, 2))
+    s5 += T(150, 366, "16 KB pages rotate through", 12, 400, MUTED) + T(150, 382, "latches that TLC writes already need", 12, 400, MUTED)
+
+    # ---- results (Fig. 9, 10) -----------------------------------------------
+    s6 = T(200, 28, "Task Success Rate (%)", 16, 700, K)
+    s6 += R(108, 38, 11, 11, G3, K, 0, 1) + T(124, 48, "Full denoising", 12, 400, K, "start") + R(222, 38, 11, 11, BLUE, K, 0, 1) + T(238, 48, "FlashX", 12, 400, K, "start")
+    vb, vh = 216, 146
+    for v in (0, 50, 100):
+        y = vb - vh * v / 100
+        s6 += P(f"M42,{y} H376", G4 if v else K, 1.4 if v else 2) + T(36, y + 4, str(v), 12, 400, K, "end")
+    for i, (b1, full, ours) in enumerate([("VLABench", 33.8, 44.6), ("LIBERO-Plus", 85.7, 86.8), ("VLABench", 56.7, 59.3), ("LIBERO-Plus", 72.2, 78.7)]):
+        x, d = 52 + 82 * i, .5 + .45 * i
+        for k, (v, c) in enumerate([(full, G3), (ours, BLUE)]):
+            hh = round(vh * v / 100, 1)
+            s6 += R(x + 33 * k, round(vb - hh, 1), 31, hh, c, "none", 0, 0, "grow", round(d + .2 * k, 2))
+            s6 += T(x + 15.5 + 33 * k, round(vb - hh - 5, 1), f"{v:.0f}", 13, 700, BLUE if k else K, cls="pop", d=round(d + .8 + .2 * k, 2))
+        s6 += T(x + 32, 232, b1, 11.5)
+    s6 += T(125, 249, "VLA (π0.5)", 12.5, 700) + T(289, 249, "WAM (OpenWAM-α)", 12.5, 700)
+    s6 += T(606, 28, "Normalized Latency", 16, 700, K)
+    for x, c, lab in [(452, G3, "Encode"), (526, "#595959", "Denoising"), (618, "#d40000", "Experience retrieval")]:
+        s6 += R(x, 38, 11, 11, c, K, 0, 1) + T(x + 16, 48, lab, 12, 400, K, "start")
+    uy = 31
+    for v in range(5):
+        s6 += P(f"M440,{vb - uy * v} H784", G4 if v else K, 1.4 if v else 2) + T(433, vb - uy * v + 4, str(v), 12, 400, K, "end")
+    names = [("Full", "DiT"), ("SSD", "search"), ("Naïve", "CIF"), ("FlashX", "")]
+    groups = [("VLA", [(.86, 0, .57), (.86, 2.98, .11), (.86, 3.64, .10), (.86, .03, .11)]), ("WAM", [(0, 0, 3.73), (.26, .76, .73), (.26, .92, .73), (.26, .02, .72)])]
+    for g, (gn, rows) in enumerate(groups):
+        for i, (en, re_, dn) in enumerate(rows):
+            x, d = 450 + 172 * g + 40 * i, round(2.6 + .35 * i + .25 * g, 2)
+            y, st_ = vb, ""
+            for v, c in [(en, G3), (re_, "#d40000"), (dn, "#595959")]:
+                if v:
+                    st_ += R(x, round(y - uy * v, 1), 28, round(uy * v, 1), c, K, 0, .8)
+                    y -= uy * v
+            s6 += lin(st_, "grow", d, .9)
+            s6 += T(x + 14, round(y - 5, 1), f"{en + re_ + dn + 1e-6:.1f}", 12, 700, BLUE if i == 3 else K, cls="pop", d=round(d + .8, 2))
+            s6 += T(x + 14, 231, names[i][0], 10.5, 700 if i == 3 else 400, BLUE if i == 3 else K) + T(x + 14, 243, names[i][1], 10.5)
+        s6 += T(450 + 172 * g + 74, 260, gn, 12.5, 700)
+    s6 += T(612, 276, "LIBERO-Plus, Orin NX, INT8 + 2:4", 11, 400, MUTED) + T(207, 268, "FP16, largest bank, clustered search", 11, 400, MUTED)
+    s6 += P("M20,290 H780", G4, 1.5)
+    for x, n, l1, l2, d in [(140, "+12.24%p", "task success", "up to, vs. full denoising", 5.0), (400, "132×", "faster retrieval", "vs. SSD-based search", 5.4), (660, "1.29–3.95×", "end-to-end speedup", "vs. SSD-based warm start", 5.8)]:
+        s6 += T(x, 332, n, 30, 700, BLUE, cls="pop", d=d) + T(x, 354, l1, 14, 700, K, cls="fade", d=d) + T(x, 373, l2, 12, 400, MUTED, cls="fade", d=d)
+
     return svg(p, "FlashX explainer", [
-        scene("Problem", "Robot policies can warm-start from past experience, but scanning a growing bank over PCIe erases the gain.", s1),
-        scene("Idea", "Keys live in fast pSLC pages of CMOS-bonded-array NAND, and every plane gets its own compute-in-flash unit.", s2),
-        scene("Scaling", "Clustering by the robot's joint state limits each search to one cluster and allows online growth.", s3),
-    ])
+        scene("Reuse", "Each step reuses the closest past success. With a <b>large bank</b>, matches are better and the task succeeds.", s1, 11000, .92),
+        scene("Denoise", "The retrieved latent is already partly denoised, so only <b>2 of 10</b> steps run, adapted to the current observation.", s2, 7000),
+        scene("Scaling", "More experience raises <b>success and skipped compute together</b>, instead of trading one for the other.", s3, 6800),
+        scene("Clusters", "Scenes vary, but the robot's body does not. Grouping by robot state searches <b>about 9%</b> of the keys.", s4, 8500, .88),
+        scene("CBA", "<b>CBA NAND</b> builds the CMOS logic as its own die and bonds it under the cell array, leaving room for search engines at every plane.", sc, 8500),
+        scene("In flash", "Three interleaved engines keep up with fast pSLC reads, with no added page buffers.", s5, 8500, .9),
+        scene("Results", "Higher task success than full denoising, and retrieval no longer cancels the saved compute.", s6, 8000, .9),
+    ], 400)
 
 
 # ---------------------------------------------------------------------------

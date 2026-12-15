@@ -11,14 +11,14 @@ author_profile: true
 <div class="rs-meta"><span class="rs-badge sub">DAC 2027 · submitted</span><span class="rs-badge role">1st author</span></div>
 <div class="rs-authors"><u><b>Yuseon Choi</b></u>, Sanghyeon Park, Eunjong Lee, Hanseo Lee, Sangjin Kim</div>
 
-<p class="rs-concept">A CBA NAND flash design that stores and searches past robot experience so it can be reused during inference.</p>
+<p class="rs-concept">Robots reuse past successes during inference, raising task success and cutting computation. FlashX searches the experience bank inside CBA (CMOS bonded to array) NAND flash.</p>
 
 {% include explainers/flashx.html %}
 
 <div class="rs-psr">
-  <div class="p"><h4>Problem</h4><p>Warm-starting a policy saves denoising steps, but scanning a growing bank over PCIe erases the gain.</p></div>
-  <div class="s"><h4>Solution</h4><p>pSLC keys + per-plane compute-in-flash in CBA NAND, with clustering by robot joint state.</p></div>
-  <div class="r"><h4>Result</h4><p>Search runs where the data lives; results after review.</p></div>
+  <div class="p"><h4>Problem</h4><p>VLA and world action models fail in unfamiliar scenes, and iterative denoising is slow. Skipping steps alone can cost accuracy.</p></div>
+  <div class="s"><h4>Solution</h4><p>Warm-start from the closest past success. Cluster experiences by robot state and search them inside CBA NAND, so the bank can keep growing.</p></div>
+  <div class="r"><h4>Result</h4><p>Up to <b>+12.24%p</b> task success and <b>1.29–3.95×</b> speedup vs. SSD-based retrieval.</p></div>
 </div>
 <p class="rs-role"><b>My role.</b> Proposed the CBA-NAND experience-reuse system.</p>
 
