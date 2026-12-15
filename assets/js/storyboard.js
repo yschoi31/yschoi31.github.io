@@ -1,6 +1,6 @@
 /* Storyboard: GIF-like scene player for inline SVG explainers.
    Markup: <figure class="sb"><div class="sb-stage"><svg> <g class="sc" data-title=".." data-cap=".."> ... </g> ... </svg></div></figure>
-   Scenes auto-advance; hover pauses; step buttons jump. */
+   Scenes auto-advance; with the mouse over the figure the current scene repeats; step buttons jump or replay. */
 (function () {
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -18,7 +18,7 @@
       b.className = 'sb-step';
       b.innerHTML = '<span class="sb-num">' + (i + 1) + '</span>' + (sc.getAttribute('data-title') || 'Step ' + (i + 1)) +
         '<span class="sb-bar"><i></i></span>';
-      b.addEventListener('click', function () { show(i, true); });
+      b.addEventListener('click', function () { show(i); });
       steps.appendChild(b);
       return b;
     });
@@ -26,8 +26,9 @@
     fig.appendChild(cap);
 
     function durOf(i) { return parseInt(scenes[i].getAttribute('data-dur') || dur, 10); }
-    var cur = -1, timer = null, paused = false;
-    function show(i, user) {
+    var cur = -1, timer = null, hold = false;
+    function show(i) {
+      if (i === cur) { scenes[i].classList.remove('on'); void scenes[i].getBoundingClientRect(); }
       scenes.forEach(function (sc, j) { sc.classList.toggle('on', j === i); });
       btns.forEach(function (b, j) {
         b.classList.toggle('on', j === i);
@@ -44,12 +45,12 @@
     }
     function schedule() {
       clearTimeout(timer);
-      if (reduce || paused) return;
-      timer = setTimeout(function () { show((cur + 1) % scenes.length); }, durOf(cur));
+      if (reduce) return;
+      timer = setTimeout(function () { show(hold ? cur : (cur + 1) % scenes.length); }, durOf(cur));
     }
-    fig.addEventListener('mouseenter', function () { paused = true; fig.classList.add('paused'); clearTimeout(timer); });
-    fig.addEventListener('mouseleave', function () { paused = false; fig.classList.remove('paused'); schedule(); });
-    if (reduce) fig.classList.add('paused');
+    /* pointer events so that a tap on a touch screen does not hold the scene */
+    fig.addEventListener('pointerenter', function (e) { hold = e.pointerType === 'mouse'; });
+    fig.addEventListener('pointerleave', function () { hold = false; });
     show(0);
   }
 

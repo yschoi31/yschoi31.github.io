@@ -194,57 +194,39 @@ def elmoe():
     s1 += T(595, 362, "Batch size", 12)
     s1 += G(R(491, 274, 14, 46, "none", RED, 7, 2) + T(511, 318, "SD slower", 12, 700, RED, "start"), "fade", 8.2)
 
-    # ---- 2. two elastic axes (Fig. 5a) ------------------------------------
-    s2 = T(196, 32, "Axis 1: experts", 16, 700, K)
-    orig = [(1, 6), (0, 3), (4, 7), (3, 5)]
-    thr = [(1, 2), (0, 3), (2, 3), (1, 3)]
-
-    def emap(y, sel, d, cut=False):
-        s = ""
-        for r in range(4):
-            for c in range(8):
-                x, yy = 142 + 30 * c, y + 28 * r
-                s += R(x, yy, 22, 22, "#fff", K, 5, 1.5)
-                if cut and c > 3:
-                    s += R(x, yy, 22, 22, G6, G3, 5, 1.5, "fade", d - .9)
-                if c in sel[r]:
-                    s += R(x, yy, 22, 22, BLUE_LT, BLUE, 5, 2, "pop", round(d + .18 * r, 2))
-        return s
-
-    s2 += T(72, 110, "Original", 14) + T(72, 128, "routing", 14) + T(258, 58, "8 experts, 4 tokens", 12, 400, MUTED)
-    s2 += emap(68, orig, .4)
-    s2 += T(72, 256, "Expert", 14, 700, BLUE) + T(72, 274, "throttling", 14, 700, BLUE)
-    s2 += T(142, 206, "hot", 12, 700, BLUE, "start") + P("M172,202 H346", MUTED, 1.3, f"{p}-m") + T(374, 206, "cold", 12, 400, MUTED, "end")
-    s2 += emap(214, thr, 2.6, True)
-    s2 += G(R(268, 254, 104, 26, "#fff", "none", 5, op=.9) + T(320, 272, "not selected", 13), "fade", 2)
-    s2 += T(220, 352, "Route only to hot experts", 14, 700, BLUE, cls="fade", d=3.6)
-    s2 += P("M400,24 V356", G3, 1.5)
-    s2 += T(596, 32, "Axis 2: bits", 16, 700, K)
+    # ---- 2. motivation: two elastic axes (Fig. 5a) meet in one map (Fig. 5b) ----
+    s2 = T(24, 30, "Axis 1: only hot experts", 15, 700, K, "start")
+    GX, GY, GS = 72, 62, 34
+    for r in range(4):
+        for c in range(8):
+            s2 += R(GX + GS * c, GY + 26 * r, 24, 20, "#fff", K, 5, 1.4)
+            if c > 3:
+                s2 += R(GX + GS * c, GY + 26 * r, 24, 20, G6, G3, 5, 1.4, "fade", 1.0)
+    s2 += T(GX + 64, 54, "hot", 12, 700, BLUE) + T(GX + 198, 54, "cold", 12, 400, MUTED)
+    s2 += rot(46, 111, "tokens", 12, MUTED)
+    for r, c, c0 in ((0, 1, 1), (0, 2, 6), (1, 0, 0), (1, 3, 3), (2, 2, 4), (2, 3, 7), (3, 3, 3), (3, 1, 5)):
+        m = R(GX + GS * c, GY + 26 * r, 24, 20, BLUE_LT, BLUE, 5, 2)
+        s2 += G(m, "move", 1.0, f"--dx:{GS * (c0 - c)}px") if c != c0 else m
+    s2 += T(24, 208, "Axis 2: only the upper bits", 15, 700, K, "start")
 
     def bits(x, y, names, fill="#fff", stroke=K, col=K, sgn=G4):
         s = ""
         for i, n in enumerate(names):
-            s += R(x + 31 * i, y, 31, 32, sgn if i == 0 else fill, stroke, 0, 1.6)
-            s += f'<text x="{x + 31 * i + 15.5}" y="{y + 21}" font-size="14" text-anchor="middle" fill="{col}" font-family="monospace">{n}</text>'
+            s += R(x + GS * i, y, GS, 32, sgn if i == 0 else fill, stroke, 0, 1.6)
+            s += f'<text x="{x + GS * i + GS / 2}" y="{y + 21}" font-size="14" text-anchor="middle" fill="{col}" font-family="monospace">{n}</text>'
         return s
 
     n8 = ["s", "b6", "b5", "b4", "b3", "b2", "b1", "b0"]
-    s2 += G(T(610, 62, "Separate 4-bit draft copy", 13, 400, MUTED) + T(478, 94, "INT8", 13, 400, K, "end") + bits(490, 74, n8)
-            + T(478, 138, "INT4", 13, 400, K, "end") + bits(490, 118, ["s", "b2", "b1", "b0"], RED_LT, RED, RED, RED_LT)
-            + T(628, 139, "duplicated", 14, 700, RED, "start"), "fade", 4.2)
-    s2 += G(T(610, 206, "Bit-nested", 13, 700, BLUE) + T(478, 238, "INT8", 13, 400, K, "end") + bits(490, 218, n8), "fade", 5.6)
-    s2 += P("M490,252 V288 M614,252 V288", BLUE, 1.3, dash="3 3", cls="fade", d=6.4)
-    s2 += G(G(bits(490, 290, n8[:4], BLUE_LT, BLUE, BLUE_DK, BLUE_LT), "move", 6.4, "--dy:-72px"), "fade", 6.4)
-    s2 += T(628, 311, "MSB slice = draft weight", 13, 700, BLUE, "start", "fade", 7.2)
-    s2 += T(610, 352, "No second copy", 14, 700, BLUE, cls="fade", d=7.6)
-
-    # ---- 3. both axes (Fig. 5b, original surfaces) ------------------------
-    s3 = T(215, 28, "Draft acceptance", 16, 700, K) + T(600, 28, "Draft cost", 16, 700, K)
-    s3 += f'<image href="{IMG}elastic_map.jpg" x="6" y="36" width="788" height="306" class="fade" style="--d:.2s"/>'
-    for x, y, d in ((220.5, 147, 2.4), (614.7, 244.5, 2.4)):
-        s3 += G(C(x, y, 17, "none", K, 3, "blink", d), "pop", d)
-    s3 += R(150, 350, 16, 12, "#d45472", K, 0, 1.2) + T(174, 361, "Limit of what fits in HB memory", 13, 400, INK, "start")
-    s3 += G(C(440, 356, 7, "none", K, 2.5) + T(456, 361, "Chosen: high acceptance, low cost", 13, 700, K, "start"), "fade", 2.4)
+    s2 += T(62, 246, "INT8", 12, 400, K, "end") + bits(GX, 226, n8)
+    s2 += P(f"M{GX},260 V296 M{GX + 4 * GS},260 V296", BLUE, 1.3, dash="3 3", cls="fade", d=2.2)
+    s2 += G(G(bits(GX, 298, n8[:4], BLUE_LT, BLUE, BLUE_DK, BLUE_LT), "move", 2.2, "--dy:-72px"), "fade quick", 2.2)
+    s2 += T(GX + 4 * GS + 12, 313, "MSB slice", 13, 700, BLUE, "start", "fade", 2.8) + T(GX + 4 * GS + 12, 330, "no second copy", 12, 400, MUTED, "start", "fade", 2.8)
+    s2 += G(P("M364,194 H392", BLUE, 3, f"{p}-b"), "fade", 3.4)
+    s2 += G(T(606, 30, "Both: accurate and fits in HB memory", 15, 700, K)
+            + f'<image href="{IMG}acceptance.jpg" x="408" y="42" width="386" height="295.7"/>', "fade", 3.6)
+    s2 += G(C(615.3, 149.1, 17, "none", K, 3, "blink", 4.6), "pop", 4.6)
+    s2 += G(R(448, 356, 16, 12, "#d45472", K, 0, 1.2) + T(471, 367, "HB capacity", 13, 400, INK, "start"), "fade", 3.8)
+    s2 += G(C(594, 362, 7, "none", K, 2.5) + T(609, 367, "chosen draft model", 13, 700, K, "start"), "fade", 4.6)
 
     # ---- 3D stack shared by the phase scenes (Fig. 1 / Fig. 6) ------------
     DX, DY, GAP = 105, 118, 198
@@ -285,20 +267,16 @@ def elmoe():
     eslot = {0: (22, .72), 1: (58, .72), 3: (94, .72), 2: (130, .72), 6: (22, .26), 5: (58, .26), 4: (94, .26), 7: (130, .26)}
     exp_ = {e: pt(EX, *q) for e, q in eslot.items()}
     pep = {e: (x, y + GAP) for e, (x, y) in hbp.items()}
-    pep[6], pep[5] = pt(LG, 60, .7), pt(LG, 60, .28)
+    pep[6], pep[5] = pt(LG, 107.6, .7), pt(LG, 60, .28)
 
-    def stack(phase, sub, skip=(), busy=()):
-        s = T(28, 30, phase, 18, 700, BLUE, "start") + T(28, 49, sub, 12.5, 400, MUTED, "start")
+    def stack(skip=()):
+        s = ""
         s += die(LG, 400)
         for v0, v1 in rows:
             for x0, x1 in cols:
                 s += quad(LG, x0, v0, x1, v1, G6, LINE, 1.2)
         s += quad(LG, 8, .46, 322, .54, G4, LINE, 1)
         s += quad(LG, 336, .03, 392, .97, "#fff", LINE, 1.2)
-        for d, dur in busy:  # every PE works in parallel
-            for v0, v1 in rows:
-                for x0, x1 in cols:
-                    s += quad(LG, x0, v0, x1, v1, BLUE_LT, BLUE, 1.2, "flash", d)
         for v0, v1 in rows:
             for x0, x1 in cols:
                 x, y = pt(LG, (x0 + x1) / 2, (v0 + v1) / 2)
@@ -321,99 +299,101 @@ def elmoe():
             s += T(x, y, n, 13, 700, K, "start") + T(x, y + 15, q, 11, 400, MUTED, "start")
         return s
 
-    def ride(inner, dx, dy, d, stay=False, t=1.1):
-        return G(G(inner, "move lin", d, f"--t:{t}s;--dx:{dx:.1f}px;--dy:{dy:.1f}px"), "fade quick" if stay else "flash", d)
+    def ride(inner, dx, dy, d, stay=False, t=.6):
+        return lin(lin(inner, "move lin", d, t, f"--dx:{dx:.1f}px;--dy:{dy:.1f}px"), "fade quick" if stay else "flash lin", d, round(t + .35, 2))
 
-    def token(x, d, cls="pop", fill=BLUE_LT, st=BLUE):
-        return C(x, 30, 8.5, fill, st, 1.8, cls, d)
+    def during(inner, t0, t1):
+        return G(G(inner, "fade", t0), "out", t1)
 
-    # ---- 4. draft ---------------------------------------------------------
+    def work(d, t=.8):  # every PE works in parallel
+        return lin("".join(quad(LG, x0, v0, x1, v1, BLUE_LT, BLUE, 1.2) for v0, v1 in rows for x0, x1 in cols), "flash lin", d, t)
+
+    # ---- 3. draft, verify, update on one 3D stack (Fig. 7 on Fig. 1 / 6) ----
+    TV, TU = 4.2, 8.2  # start of verify, start of update
+    s3 = stack(skip=(2,))
+    for i, (n, sub, t0, t1) in enumerate((("Draft", "hot experts, MSB slices only", 0, TV), ("Verify", "original routing, full INT8", TV, TU), ("Update", "hot experts for the next draft", TU, None))):
+        x = 16 + 84 * i
+        s3 += R(x, 12, 76, 24, G6, G3, 12, 1.2) + T(x + 38, 29, n, 13, 700, MUTED)
+        on = R(x, 12, 76, 24, BLUE, BLUE, 12, 1.2) + T(x + 38, 29, n, 13, 700, "#fff") + T(18, 53, sub, 12, 400, INK, "start")
+        s3 += during(on, t0, t1) if t1 else G(on, "fade", t0)
+    # draft: pick the top-2 among the experts that are in HB
     order = [0, 1, 3, 2, 4, 7, 6, 5]
     score = {0: 150, 1: 40, 3: 92, 2: 37, 4: 78, 7: 26, 6: 107, 5: 52}
-    s4 = stack("Draft", "hot experts, MSB slices only", busy=((3.7, 0), (6.0, 0), (7.9, 0)))
-    s4 += G(quad(EX, 0, 0, 155, 1, "#fff", "none", 0, op=.72), "fade", .6)
-    s4 += G(R(590, 310, 88, 26, "#fff", MUTED, 6, 1.2) + T(634, 328, "not used", 13, 700, MUTED), "fade", .6)
     x0, yb = 520, 206
-    s4 += T(655, 30, "Router score, pick top-2", 13, 700, K)
-    s4 += G(R(x0 - 4, 92, 200, yb - 92, BLUE_LT, "none", 0) + T(x0 + 130, 107, "in HB MEM", 11, 700, BLUE), "fade", .5)
     bx = {e: x0 + 33 * i + 12 for i, e in enumerate(order)}
-    for i, e in enumerate(order):
+    q = T(655, 30, "Router score, pick top-2", 13, 700, K)
+    q += R(x0 - 4, 92, 200, yb - 92, BLUE_LT, "none", 0) + T(x0 + 130, 107, "in HB MEM", 11, 700, BLUE)
+    for e in order:
         h = score[e] * .62
-        s4 += R(bx[e] - 10, yb - h, 20, h, "#fff", K, 0, 1.5, "grow", .7) + T(bx[e], yb + 16, f"E{e}", 12)
-        if e in (0, 3):
-            s4 += R(bx[e] - 10, yb - h, 20, h, BLUE, BLUE_DK, 0, 1.5, "fade", 1.9 if e == 0 else 3.0)
-        if e == 6:
-            s4 += R(bx[e] - 10, yb - h, 20, h, RED_LT, RED, 0, 1.5, "fade", 2.2)
-    s4 += P(f"M{x0 - 4},{yb} H{x0 + 262}", K, 1.6)
-    top = 52
-    s4 += P(f"M655,38 V{top} H{bx[0]} V{yb - 98}", K, 1.6, f"{p}-a", "fade", 1.6)
-    s4 += P(f"M655,38 V{top} H{bx[6]} V{yb - 72}", RED, 1.6, f"{p}-r", "fade", 2.0, "5 4") + cross(bx[6], 84, 8, 2.4)
-    s4 += P(f"M655,38 V{top} H{bx[3]} V{yb - 62}", BLUE, 2, f"{p}-b", "fade", 2.9)
-    s4 += T(bx[6] + 10, 70, "not in HB", 11, 700, RED, "start", "fade", 2.4)
-    s4 += T(bx[3] + 6, 80, "next best", 11, 700, BLUE, "start", "fade", 3.0)
-    for k, (pair, d) in enumerate([((0, 3), 3.5), ((1, 3), 5.8), ((0, 4), 7.7)]):
+        q += R(bx[e] - 10, yb - h, 20, h, "#fff", K, 0, 1.5, "grow", .1) + T(bx[e], yb + 16, f"E{e}", 12)
+        if e in (0, 3, 6):
+            q += R(bx[e] - 10, yb - h, 20, h, *((RED_LT, RED) if e == 6 else (BLUE, BLUE_DK)), 0, 1.5, "fade", {0: .7, 6: .7, 3: 1.2}[e])
+    q += P(f"M{x0 - 4},{yb} H{x0 + 262}", K, 1.6)
+    q += P(f"M655,38 V52 H{bx[0]} V{yb - 98}", K, 1.6, f"{p}-a", "fade", .6)
+    q += P(f"M655,38 V52 H{bx[6]} V{yb - 72}", RED, 1.6, f"{p}-r", "fade", .6, "5 4") + cross(bx[6], 84, 8, .9)
+    q += P(f"M655,38 V52 H{bx[3]} V{yb - 62}", BLUE, 2, f"{p}-b", "fade", 1.2)
+    q += T(bx[6] + 10, 70, "not in HB", 11, 700, RED, "start", "fade", .9) + T(bx[3] + 6, 80, "next best", 11, 700, BLUE, "start", "fade", 1.2)
+    q += quad(EX, 0, 0, 155, 1, "#fff", "none", 0, op=.72) + R(590, 310, 88, 26, "#fff", MUTED, 6, 1.2) + T(634, 328, "not used", 13, 700, MUTED)
+    s3 += during(q, 0, TV)
+    cold = chip(*hbp[2], 2, "msb")
+    s3 += G(cold, "out", 9.5)
+    drops = [((0, 3), 1.5), ((1, 3), 2.3), ((0, 4), 3.1)]
+    s3 += "".join(work(d + .45) for _, d in drops)
+    for pair, d in drops:
         for e in pair:
             x, y = pep[e]
-            s4 += G(chip(*hbp[e], e, "msb", True), "flash", d - .3) + ride(chip(x, y, e, "msb", True), 0, -GAP, d)
-    s4 += T(222, 35, "drafted tokens", 12, 400, MUTED, "start")
-    for k, d in enumerate((5.0, 7.2, 9.0)):
-        s4 += token(322 + 25 * k, d)
-    s4 += T(398, 35, "… × 10 steps", 12, 400, MUTED, "start", "fade", 9.2)
-
-    # ---- 5. verify --------------------------------------------------------
-    s5 = stack("Verify", "original routing, full INT8", busy=((2.1, 0),))
-    s5 += T(655, 30, "MSB from HB + LSB from EXT", 13, 700, K)
+            s3 += lin(chip(*hbp[e], e, "msb", True), "flash lin", d - .1, .9) + ride(chip(x, y, e, "msb", True), 0, -GAP, d)
+    s3 += T(296, 29, "tokens", 12, 400, MUTED, "start")
+    for k in range(5):
+        x, d = 350 + 24 * k, (2.1, 2.9, 3.7, 3.9, 4.0)[k]
+        s3 += C(x, 25, 8.5, BLUE_LT, BLUE, 1.8, "pop", d)
+        s3 += C(x, 25, 8.5, *((BLUE, BLUE_DK) if k < 3 else ("#fff", G3)), 1.8, "fade", 7.5)
+        if k > 2:
+            s3 += cross(x, 25, 4.5, 7.6, RED, 2)
+    # verify: cached MSB slices drop at once, the rest streams in from EXT
+    q = T(655, 30, "MSB from HB + LSB from EXT", 13, 700, K)
     for i, n in enumerate(n8):
         hb = i < 4
-        s5 += G(R(524 + 33 * i, 48, 33, 32, BLUE_LT if hb else G4, BLUE if hb else INK, 0, 1.6)
-                + f'<text x="{540.5 + 33 * i}" y="69" font-size="14" text-anchor="middle" fill="{K}" font-family="monospace">{n}</text>',
-                "fade", 1.4 if hb else 2.4)
-    s5 += T(590, 98, "cached in HB", 12, 700, BLUE, cls="fade", d=1.4) + T(722, 98, "read from EXT", 12, 700, DARK, cls="fade", d=2.4)
-    s5 += T(655, 146, "E6, E5 not cached: full 8 bits from EXT", 12, 400, MUTED, cls="fade", d=5.6)
+        q += G(R(524 + 33 * i, 48, 33, 32, BLUE_LT if hb else G4, BLUE if hb else INK, 0, 1.6)
+               + f'<text x="{540.5 + 33 * i}" y="69" font-size="14" text-anchor="middle" fill="{K}" font-family="monospace">{n}</text>', "fade", TV + (.2 if hb else .6))
+    q += T(590, 98, "cached in HB", 12, 700, BLUE) + T(722, 98, "read from EXT", 12, 700, DARK)
+    q += T(655, 146, "E6, E5 not cached: full 8 bits from EXT", 12, 400, MUTED, cls="fade", d=6.3)
+    q += T(655, 184, "Same output as the original model", 13, 700, BLUE, cls="fade", d=7.5)
+    s3 += during(q, TV, TU)
+    s3 += work(5.0, 2.6)
+    q, six = "", ""
     for e in (0, 1, 3, 2, 4, 7):
-        x, y = pep[e]
-        s5 += ride(chip(x, y, e, "msb", False), 0, -GAP, 1.3, True)
-    for i, e in enumerate((0, 1, 3, 2, 4, 7, 6, 5)):
+        q += ride(chip(*pep[e], e, "msb"), 0, -GAP, TV + .3, True)
+    for i, e in enumerate((0, 1, 3, 2, 4, 7, 5, 6)):
         (x, y), (ex, ey) = pep[e], exp_[e]
-        d = round(2.3 + .55 * i, 2)
-        full = e in (6, 5)
-        s5 += ride(chip(x, y, e, "full" if full else "lsb"), ex - x, ey - y, d, True, .9)
+        d, full = round(TV + .6 + .27 * i, 2), e in (5, 6)
+        c = ride(chip(x, y, e, "full" if full else "lsb"), ex - x, ey - y, d, True)
         if not full:
-            s5 += G(chip(x, y, e), "fade quick", d + .9)
-    s5 += T(222, 35, "all at once", 12, 400, MUTED, "start")
-    for k in range(5):
-        x = 306 + 25 * k
-        s5 += token(x, .3)
-        if k < 3:
-            s5 += token(x, 7.6, "fade", BLUE, BLUE_DK)
+            c += G(chip(x, y, e), "fade quick", round(d + .6, 2))
+        if e == 6:
+            six = c
         else:
-            s5 += token(x, 7.6, "fade", "#fff", G3) + cross(x, 30, 4.5, 7.7, RED, 2)
-    s5 += T(655, 190, "Same output as the original model", 13, 700, BLUE, cls="fade", d=7.9)
-
-    # ---- 6. update --------------------------------------------------------
+            q += c
+    s3 += G(q, "out", TU) + six
+    # update: E6 was just read for verify, so its MSB slice goes up into HB
     freq = {0: 63, 1: 13, 2: 3, 3: 31, 4: 9, 5: 2, 6: 24, 7: 17}
-    s6 = stack("Update", "during verify, for the next draft", skip=(2,))
-    s6 += T(655, 30, "Expert use in the last draft", 13, 700, K)
+    q = T(655, 30, "Expert use in the last draft", 13, 700, K)
     for e, f in freq.items():
         x, y = 546 + 56 * (e % 4), 46 + 58 * (e // 4)
-        s6 += R(x, y, 56, 24, G4, K, 0, 1.5) + T(x + 28, y + 17, f"E{e}", 13)
-        s6 += R(x, y + 24, 56, 26, "#fff", K, 0, 1.5) + T(x + 28, y + 42, str(f), 14)
+        q += R(x, y, 56, 24, G4, K, 0, 1.5) + T(x + 28, y + 17, f"E{e}", 13) + R(x, y + 24, 56, 26, "#fff", K, 0, 1.5) + T(x + 28, y + 42, str(f), 14)
         if e in (6, 2):
             c, l = (BLUE, BLUE_LT) if e == 6 else (RED, RED_LT)
-            s6 += G(R(x, y + 24, 56, 26, l, c, 0, 2.2) + T(x + 28, y + 42, str(f), 14, 700, c), "fade", 1.6 if e == 6 else 1.0)
-    s6 += T(658, 180, "E2 is cold in HB", 13, 700, RED, cls="fade", d=1.0)
-    s6 += T(658, 200, "E6 is hot but not in HB", 13, 700, BLUE, cls="fade", d=1.6)
-    s6 += G(chip(*hbp[2], 2, "msb"), "out", 4.6) + G(chip(*hbp[2], 2, "msb", True), "flash", 2.7)
-    (hx, hy), (lx, ly), (ex, ey) = hbp[2], pep[2], exp_[6]
-    s6 += draw(f"M{ex - 20},{ey} L{lx + 24},{ly}", RED, 2.6, 1.1, 2.6, "r")
-    s6 += ride(chip(lx, ly, 6, "full", True), ex - lx, ey - ly, 2.6, True)
-    s6 += G(R(lx - 66, ly + 17, 132, 20, "#fff", "none", 4, op=.92) + T(lx, ly + 32, "compute for verify", 13, 700, RED), "fade", 3.6)
-    s6 += draw(f"M{lx - 6},{ly - 15} V{hy + 18}", RED, 4.7, .9, 2.6, "r")
-    s6 += ride(chip(hx, hy, 6, "msb", True), 0, GAP, 4.7, True, .9)
-    s6 += G(R(lx + 4, 206, 142, 22, "#fff", "none", 4, op=.92) + T(lx + 10, 222, "write MSB back to HB", 13, 700, RED, "start"), "fade", 5.0)
-    s6 += T(222, 35, "No extra read from EXT", 13, 700, BLUE, "start", "fade", 6.2)
+            q += G(R(x, y + 24, 56, 26, l, c, 0, 2.2) + T(x + 28, y + 42, str(f), 14, 700, c), "fade", 8.7 if e == 2 else 9.0)
+    q += T(658, 180, "E2 is cold", 13, 700, RED, cls="fade", d=8.7) + T(658, 200, "E6 is hot, and was just read for verify", 13, 700, BLUE, cls="fade", d=9.0)
+    s3 += G(q, "fade", TU + .2)
+    s3 += lin(chip(*hbp[2], 2, "msb", True), "flash lin", 8.7, 1.1)
+    (hx, hy), (lx, ly) = hbp[2], pep[6]
+    s3 += G(chip(lx, ly, 6, "full", True), "fade quick", 9.0)
+    s3 += draw(f"M{lx},{ly - 15} V{hy + 18}", RED, 9.7, .6, 2.6, "r")
+    s3 += ride(chip(hx, hy, 6, "msb", True), 0, ly - hy, 9.7, True)
+    s3 += G(R(lx + 7, 206, 178, 22, "#fff", "none", 4, op=.92) + T(lx + 12, 222, "write back, no extra read", 13, 700, RED, "start"), "fade", 9.9)
 
-    # ---- 7. results (Fig. 1 right, curves traced from the figure) ---------
+    # ---- 4. results (Fig. 1 right, curves traced from the figure) ---------
     xs = [1512, 1560, 1600, 1640, 1662, 1700, 1740, 1780, 1816, 1860, 1925, 1990, 2050, 2120, 2200, 2300, 2420]
     crv = dict(
         ar=[366, 375, 393, 411, 421, 434, 446, 455, 462, 471, 485, 497, 505, 512, 518, 523, 527],
@@ -443,13 +423,10 @@ def elmoe():
     s7 += T(661, 346, "Batch 1–16, 4 models, 8 GB HB", 11.5, 400, MUTED, cls="fade", d=7.6)
 
     return svg(p, "ELMoE-3D: elastic self-speculative decoding on hybrid-bonded 3D memory", [
-        scene("Problem", "Speculative decoding verifies many tokens at once. In MoE this <b>loads most experts</b>, so SD is slower than AR at small batches.", s1, 10000),
-        scene("Elastic", "MoE can shrink in two ways: use only <b>hot experts</b>, and only the <b>upper bits</b> of each weight.", s2, 9500),
-        scene("Both", "Shrinking both gives a draft model that <b>fits in HB memory</b> and still agrees with the original model.", s3, 6000),
-        scene("Draft", "Drafting reads only <b>MSB slices in HB memory</b>. If an expert is missing, the next best one in HB is used.", s4, 11000),
-        scene("Verify", "The MSB slices are <b>reused as a cache</b>. Only the remaining bits and uncached experts come from external memory.", s5, 10000),
-        scene("Update", "Experts read for verification are <b>written back to HB</b>, so the next draft has the current hot experts.", s6, 8500),
-        scene("Results", "The cache helps at small batches and Elastic-SD at larger ones. Curves are from the paper’s overview figure.", s7, 10000),
+        scene("Problem", "Speculative decoding verifies many tokens at once. In MoE this <b>loads most experts</b>, so SD is slower than AR at small batches.", s1, 8000, .75),
+        scene("Motivation", "Using only <b>hot experts</b> and their <b>upper bits</b> gives a draft model that fits in HB memory and still agrees with the original model.", s2, 8000),
+        scene("Elastic-SD", "The MSB slices in HB memory are <b>the draft model and the cache</b>. Verify reads only the rest from external memory.", s3, 12500),
+        scene("Results", "The cache helps at small batches and Elastic-SD at larger ones. Curves are from the paper’s overview figure.", s7, 8000, .7),
     ], 400)
 
 
