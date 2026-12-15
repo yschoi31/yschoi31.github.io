@@ -25,6 +25,7 @@
     fig.appendChild(steps);
     fig.appendChild(cap);
 
+    function durOf(i) { return parseInt(scenes[i].getAttribute('data-dur') || dur, 10); }
     var cur = -1, timer = null, paused = false;
     function show(i, user) {
       scenes.forEach(function (sc, j) { sc.classList.toggle('on', j === i); });
@@ -35,7 +36,7 @@
         bar.style.animation = 'none';
         void bar.offsetWidth;
         bar.style.animation = '';
-        bar.style.animationDuration = dur + 'ms';
+        bar.style.animationDuration = durOf(i) + 'ms';
       });
       cap.innerHTML = scenes[i].getAttribute('data-cap') || '';
       cur = i;
@@ -44,7 +45,7 @@
     function schedule() {
       clearTimeout(timer);
       if (reduce || paused) return;
-      timer = setTimeout(function () { show((cur + 1) % scenes.length); }, dur);
+      timer = setTimeout(function () { show((cur + 1) % scenes.length); }, durOf(cur));
     }
     fig.addEventListener('mouseenter', function () { paused = true; fig.classList.add('paused'); clearTimeout(timer); });
     fig.addEventListener('mouseleave', function () { paused = false; fig.classList.remove('paused'); schedule(); });

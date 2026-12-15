@@ -59,7 +59,7 @@ def G(inner, cls=None, d=None, extra=None):
 
 def markers(p):
     out = "<defs>"
-    for name, col in [("r", RED), ("b", BLUE), ("k", INK), ("m", MUTED)]:
+    for name, col in [("r", RED), ("b", BLUE), ("k", INK), ("m", MUTED)] + ([("a", K)] if p == "lf" else []):
         out += (f'<marker id="{p}-{name}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" '
                 f'markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="{col}"/></marker>')
     return out + "</defs>"
@@ -82,8 +82,9 @@ def tile(x, y, w, h, big, label, sub=None, d=0.0, big_size=32):
     return G(s, "pop", d)
 
 
-def scene(name, cap, body):
-    return f'<g class="sc" data-title="{esc(name)}" data-cap="{esc(cap)}">{body}</g>'
+def scene(name, cap, body, dur=None):
+    du = f' data-dur="{dur}"' if dur else ""
+    return f'<g class="sc"{du} data-title="{esc(name)}" data-cap="{esc(cap)}">{body}</g>'
 
 
 def svg(slug, label, scenes, h=350):
@@ -262,68 +263,468 @@ def sevedo():
 
 # ---------------------------------------------------------------------------
 def laflash():
+    """Redrawn from the paper figures (3-6, 9, 10, 11, 14, 16, 17) and played over time."""
     p = "lf"
-    s1 = title("Coding agents wait on tools, and their KV is evicted")
-    lanes = [[(0, "a"), (1, "d"), (2, "d"), (3, "a*"), (4, "d")],
-             [(1, "a"), (2, "d"), (3, "d"), (4, "d"), (5, "a*")],
-             [(0, "a"), (1, "a"), (2, "d"), (3, "d"), (4, "a*")],
-             [(2, "a"), (3, "d"), (4, "a"), (5, "d")]]
-    for r, lane in enumerate(lanes):
-        y = 72 + 38 * r
-        s1 += T(40, y + 19, f"Req {r}", 12, 700, INK, "start")
-        for (t, k) in lane:
-            x = 100 + 62 * t
-            if k.startswith("a"):
-                s1 += R(x, y, 54, 26, fill=BLUE_LT, stroke=BLUE, cls="pop", d=0.15 * t)
-                if k == "a*":
-                    s1 += T(x + 27, y + 19, "★", 16, 800, RED, cls="pop", d=1.8 + 0.1 * r)
-            else:
-                s1 += R(x, y, 54, 26, fill=G6, stroke=LINE, dash="4 3", cls="fade", d=0.15 * t)
-    s1 += G(R(100, 236, 12, 12, fill=BLUE_LT, stroke=BLUE, rx=3) + T(118, 246, "active", 11, 500, INK, "start") +
-            R(170, 236, 12, 12, fill=G6, stroke=LINE, rx=3, dash="3 2") + T(188, 246, "dormant", 11, 500, INK, "start") +
-            T(256, 247, "★", 13, 800, RED, "start") + T(272, 246, "recompute", 11, 500, INK, "start"))
-    s1 += R(530, 72, 190, 156, fill=G6, stroke=INK) + T(625, 94, "HBM", 13, 800)
-    for i in range(5):
-        y = 104 + 23 * i
-        dormant = i in (1, 2, 4)
-        s1 += R(545, y, 160, 18, fill="#fff" if dormant else BLUE, stroke=LINE if dormant else "none", rx=4, dash="3 2" if dormant else None, cls="pop", d=0.3 + 0.1 * i)
-        if dormant:
-            s1 += T(625, y + 14, "evicted", 11, 800, RED, cls="pop", d=1.3 + 0.1 * i)
-    s1 += takeaway("Dormant states outnumber active ones 3.0–4.2×.", RED, 2.0, 300)
+    AO = "#2a87f5"  # active outline
 
-    s2 = title("Keep dormant states in QLC flash instead")
-    s2 += R(40, 120, 110, 100, fill="#fff", stroke=K) + T(95, 175, "GPU", 16, 800)
-    s2 += R(200, 70, 220, 60, fill=G6, stroke=INK) + T(310, 105, "HBM · active", 13, 700)
-    s2 += R(200, 150, 340, 118, fill=INK, stroke="none") + T(370, 174, "QLC-HBF · 4× capacity", 13, 800, "#fff")
-    for i in range(14):
-        s2 += R(216 + 44 * (i % 7), 188 + 34 * (i // 7), 36, 24, fill=DARK, stroke=MUTED, rx=4, cls="pop", d=0.2 + 0.05 * i)
-    s2 += G(R(260, 222, 36, 24, fill=BLUE_LT, stroke=BLUE, sw=2.5, rx=4), "move", 1.0, "--dx:120px;--dy:-142px")
-    s2 += P("M200,234 C175,234 165,212 152,202", BLUE, 3, marker=f"{p}-b", cls="fade flow", d=2.0)
-    s2 += T(160, 262, "reload", 12, 800, BLUE, cls="fade", d=2.0)
-    s2 += P("M200,100 L152,140", INK, 2, marker=f"{p}-k")
-    s2 += T(580, 100, "Recompute", 12, 700, RED, "start", "fade", 1.4)
-    s2 += R(580, 108, 180, 16, fill=RED, stroke="none", rx=3, cls="growx", d=1.4)
-    s2 += T(580, 150, "Read back", 12, 700, BLUE, "start", "fade", 1.8)
-    s2 += R(580, 158, 4, 16, fill=BLUE, stroke="none", rx=2, cls="fade", d=1.8)
-    s2 += T(580, 200, "≈2,700× cheaper", 15, 800, BLUE, "start", "fade", 2.2)
-    s2 += T(760, 88, "not to scale", 10, 400, MUTED, "end")
-    s2 += takeaway("Spend capacity on retention, not a bigger batch.", BLUE, 2.6, 310)
+    def lin(inner, cls, d, t, extra=""):
+        return G(inner, cls, d, f"--t:{t}s" + (";" + extra if extra else ""))
 
-    s3 = title("Make QLC fast and durable")
-    for i, (lab, sens) in enumerate([("LSB", 1), ("CSB", 2), ("MSB", 6), ("TSB", 6)]):
-        x = 50 + 78 * i
-        s3 += R(x, 190 - 14 * sens, 52, 14 * sens, fill=BLUE if i < 2 else G3, stroke="none", rx=3, cls="grow", d=0.2 + 0.1 * i)
-        s3 += T(x + 26, 208, lab, 12, 800, BLUE if i < 2 else MUTED)
-    s3 += T(50, 82, "QLC page sensing steps", 11, 600, MUTED, "start")
-    s3 += T(50, 240, "fast-page allocation · session grouping", 12, 700, INK, "start", "fade", 1.0)
-    s3 += T(50, 258, "HBM write buffering", 12, 700, INK, "start", "fade", 1.2)
-    s3 += tile(430, 64, 330, 100, "7.04×", "throughput · 10.96× energy eff.", "vs. SLC-HBF + batch expansion", 0.6)
-    s3 += tile(430, 178, 330, 100, "2.36×", "throughput", "vs. QLC-HBF + CDA alone", 1.1)
+    def star(cx, cy, r, cls=None, d=None):
+        import math
+        pts = " ".join(f"{cx + (r if i % 2 == 0 else r * .42) * math.sin(i * math.pi / 5):.1f},"
+                       f"{cy - (r if i % 2 == 0 else r * .42) * math.cos(i * math.pi / 5):.1f}" for i in range(10))
+        return f'<polygon points="{pts}" fill="{RED}"{a(cls, d)}/>'
+
+    def cross(cx, cy, cls=None, d=None, s=7):
+        return G(P(f"M{cx - s},{cy - s} L{cx + s},{cy + s} M{cx + s},{cy - s} L{cx - s},{cy + s}", K, 2.6), cls, d)
+
+    def axes(x, y, w, h, down=False):
+        """Black L-shaped axes; down=True puts the origin at the top-left (plane axis)."""
+        if down:
+            return P(f"M{x},{y} H{x + w}", K, 2, f"{p}-a") + P(f"M{x},{y} V{y + h}", K, 2, f"{p}-a")
+        return P(f"M{x},{y + h} H{x + w}", K, 2, f"{p}-a") + P(f"M{x},{y + h} V{y}", K, 2, f"{p}-a")
+
+    # ---- BE vs. CDA (Fig. 6) ------------------------------------------------
+    T0, DT, N = 0.8, 1.15, 6
+    be = [[(0, "m"), (1, "x"), (2, "r"), (3, "m"), (4, "x"), (5, "r")],
+          [(1, "r"), (2, "x"), (4, "r"), (5, "x")],
+          [(0, "m"), (1, "m"), (2, "x"), (3, "r"), (4, "x")],
+          [(2, "r"), (3, "x"), (4, "r"), (5, "m")]]
+    cda = [[(t, "k" if t in (1, 4) else "m") for t in range(N)],
+           [(t, "m" if t in (1, 4) else "k") for t in range(N)]]
+
+    def timeline(x0, name, sub, rows):
+        gx, pit, cw, ch, gy = x0 + 82, 47, 40, 26, 74
+        s = T(x0 + 190, 30, name, 16, 700, K) + T(x0 + 190, 49, sub, 13, 400, MUTED)
+        s += axes(gx - 8, gy - 10, 302, 142)
+        s += T(gx + 290, gy + 149, "Turns", 12, 400, K, "end")
+        n_re = 0
+        for r, row in enumerate(rows):
+            y = gy + 32 * r
+            s += T(gx - 16, y + 18, f"Request {r}", 13, 400, K, "end")
+            for t, k in row:
+                x, d = gx + pit * t, round(T0 + DT * t, 2)
+                cx, cy = x + cw / 2, y + ch / 2
+                if k == "x":
+                    s += cross(cx, cy, "pop", d)
+                    continue
+                s += R(x, y, cw, ch, G5 if k == "k" else BLUE_LT, LINE if k == "k" else AO, 7, 1.8, "fade", d)
+                if k == "m":
+                    s += C(cx, cy, 6.5, BLUE, "none", 0, "pop", d + .2)
+                if k == "r":
+                    s += star(cx, cy, 9.5, "pop", d + .2)
+                    n_re += 1
+        # what the same two-context memory holds at each turn
+        my = 246
+        s += T(gx - 16, my + 13, "HBF", 13, 700, K, "end") + T(gx - 16, my + 28, "capacity", 11, 400, MUTED, "end")
+        s += R(gx - 4, my - 6, 2 * 88 + 14, 42, "#fff", K, 4, 2)
+        for t in range(N):
+            live = [(r, k) for r, row in enumerate(rows) for (tt, k) in row if tt == t and k != "x"]
+            inner = ""
+            for i, (r, k) in enumerate(live):
+                inner += R(gx + 2 + 92 * i, my, 86, 30, G5 if k == "k" else BLUE_LT, LINE if k == "k" else AO, 6, 1.8)
+                inner += T(gx + 45 + 92 * i, my + 20, f"Request {r}", 12, 400, K)
+            d = round(T0 + DT * t, 2)
+            s += G(inner, "fade", d) if t == N - 1 else G(G(inner, "fade", d), "out", round(d + DT, 2))
+        # recomputation counter
+        s += T(gx - 16, 312, "Recompute", 12, 700, RED if n_re else K, "end")
+        if n_re:
+            i = 0
+            for t in range(N):
+                for row in rows:
+                    if (t, "r") in row:
+                        s += star(gx + 6 + 22 * i, 308, 9, "pop", round(T0 + DT * t + .35, 2))
+                        i += 1
+            s += T(gx + 14 + 22 * i, 313, f"{n_re}", 15, 700, RED, "start", "pop", T0 + DT * N)
+        else:
+            s += T(gx - 2, 313, "0", 15, 700, BLUE, "start", "pop", T0 + DT * N)
+        # time cursor
+        s += lin(P(f"M{gx + pit * N - 4},{gy - 8} V{gy + 130}", MUTED, 1.5, dash="4 3"), "move lin", T0 - .1, DT * N, f"--dx:{-pit * N}px")
+        return s
+
+    s3 = timeline(8, "Batch Expansion", "more requests, dormant states evicted", be)
+    s3 += P("M400,20 V318", G4, 1.5)
+    s3 += timeline(412, "CDA (proposed)", "fewer requests, dormant states retained", cda)
+    lx, ly = 84, 346
+    s3 += R(lx, ly - 11, 18, 13, BLUE_LT, AO, 3, 1.6) + T(lx + 25, ly, "Active", 12, 400, K, "start")
+    s3 += R(lx + 92, ly - 11, 18, 13, G5, LINE, 3, 1.6) + T(lx + 117, ly, "Retained (dormant)", 12, 400, K, "start")
+    s3 += cross(lx + 256, ly - 4, s=5) + T(lx + 270, ly, "Evicted", 12, 400, K, "start")
+    s3 += C(lx + 346, ly - 4, 5.5, BLUE, "none") + T(lx + 358, ly, "Memory access", 12, 400, K, "start")
+    s3 += star(lx + 474, ly - 4, 8) + T(lx + 488, ly, "Recomputation", 12, 400, K, "start")
+
+    # ---- data mapping (Fig. 11) ---------------------------------------------
+    LEN = {0: 8, 1: 5, 2: 6, 3: 4, 4: 2, 5: 5, 6: 4, 7: 7}
+    COL = {0: BLUE_LT, 1: BLUE_MID, 2: BLUE, 3: BLUE_DK}
+    DOR = {0: G3, 2: MUTED, 4: G4, 5: G3, 6: MUTED, 7: DARK}
+    WAKE = {5: G3, 7: DARK}
+    BEFORE, AFTER = (0, 1, 2, 3), (1, 3, 5, 7)
+
+    def m_flashaccel():
+        rows = [0, 4, 1, 5, 2, 3, 6, 7]
+        return [(q, r, c) for r, q in enumerate(rows) for c in range(LEN[q])]
+
+    def m_hbflex():
+        out = []
+        for base, (x, y) in enumerate([(0, 2), (1, 7), (6, 5), (3, 4)]):
+            for k in (0, 1):
+                nx, ny = [(LEN[q] + 1 - k) // 2 for q in (x, y)]
+                w = (LEN[x] + 1) // 2
+                out += [(x, 2 * base + k, c) for c in range(nx)] + [(y, 2 * base + k, w + c) for c in range(ny)]
+        return out
+
+    def m_flint():
+        return [(q, r, c) for c, q in enumerate([0, 1, 2, 3, 4, 5, 6, 7]) for r in range(LEN[q])]
+
+    GROUP = {0: 0, 3: 0, 5: 0, 6: 0, 1: 1, 2: 1, 4: 1, 7: 1}
+    SLOW = {0: 0, 3: 1, 5: 2, 6: 3, 1: 0, 2: 1, 7: 2}
+    FAST = {0: 4, 5: 5, 1: 4, 2: 5, 4: 6, 7: 7}
+
+    def m_laflash():
+        out = []
+        for q in range(8):
+            base = 4 * GROUP[q]
+            for i in range(LEN[q]):
+                c = SLOW[q] if (i < 4 and q in SLOW) else FAST[q]
+                out.append((q, base + i % 4, c))
+        return out
+
+    def util(cells, act):
+        per = {}
+        for q, r, c in cells:
+            if q in act:
+                per[r] = per.get(r, 0) + 1
+        n = max(per.values())
+        return [(1, sum(v > k for v in per.values()) / 8) for k in range(n)]
+
+    def cell(x, y, w, h, q, t_sw):
+        """A page: requests 0/2 go dormant and 5/7 wake up at t_sw."""
+        dsh = R(x, y, w, h, "#fff", DOR.get(q, G3), 1.5, 1.3, dash="3 2")
+        if q in (4, 6) or t_sw is None and q > 3:
+            return dsh
+        if q in (1, 3) or t_sw is None:
+            return R(x, y, w, h, COL[q], "none", 1.5, 0)
+        if q in (0, 2):
+            return G(dsh, "fade", t_sw) + R(x, y, w, h, COL[q], "none", 1.5, 0, "out", t_sw)
+        return dsh + R(x, y, w, h, WAKE[q], RED, 1.5, 1.8, "fade", t_sw)
+
+    U, T1, TS = 0.5, 0.8, 5.4   # seconds per normalized read, first read, state transition
+    T2 = TS + 1.2
+    LF1, LF2 = [(1, 1), (1, 1), (.63, 1), (.45, .75)], [(1, 1), (1, 1), (.45, .75), (.38, 1)]
+
+    def bars(x, yb, ux, hh, segs, d0, u):
+        s, t = "", 0
+        for w, v in segs:
+            bx, bw, bh = x + ux * t, ux * w, hh * v
+            b = R(bx, yb - bh, bw, bh, G6, "none", 0, 0) + P(f"M{bx:.1f},{yb - bh:.1f} h{bw:.1f}", K, 1.8)
+            b += P(f"M{bx + bw:.1f},{yb - bh:.1f} V{yb}", K, 1, dash="2 2")
+            s += lin(b, "growx lin", round(d0 + u * t, 2), round(u * w, 2))
+            t += w
+        return s, t
+
+    def panel(x0, name, sub, cells, ours, bw, blk):
+        gx, gy, px, py, w, h = x0 + 24, 80, 19.5, 14.5, 16, 10.5
+        col = BLUE if ours else K
+        s = T(x0 + 100, 22, name, 16, 700, col) + T(x0 + 100, 40, sub, 11.5, 400, MUTED)
+        s += axes(gx - 6, gy - 7, 172, 128, True)
+        s += T(gx + 76, gy - 13, "Pages", 11.5, 400, K)
+        s += f'<g style="transform-box:view-box" transform="rotate(-90 {gx - 13} {gy + 56})">' + T(gx - 13, gy + 56, "Plane", 11.5, 400, K) + "</g>"
+        if ours:
+            s += R(gx - 3, gy - 3.5, 4 * 18.5 + 3, 8 * py + 3, "none", LINE, 2, 1.3)
+            s += R(gx + 4 * 18.5 + 3, gy - 3.5, 4 * 18.5 + 3, 8 * py + 3, "none", RED, 2, 1.3)
+        for q, r, c in cells:
+            s += cell(round(gx + (18.5 * c + (6 if c > 3 else 0) if ours else px * c), 1), round(gy + py * r, 1), w, h, q, TS)
+        yb, hh = 262, 42
+        s += axes(gx - 6, yb - hh - 10, 172, hh + 10)
+        s += T(gx - 10, yb - hh + 4, "100", 9.5, 400, K, "end") + T(gx - 10, yb, "0", 9.5, 400, K, "end")
+        a1, n1 = bars(gx - 6, yb, px, hh, LF1 if ours else util(cells, BEFORE), T1, U)
+        a2, n2 = bars(gx - 6, yb, px, hh, LF2 if ours else util(cells, AFTER), T2, U)
+        f = lambda n: f"{n:g}"
+        a1 += T(gx - 6 + px * n1, yb + 15, f(round(n1, 2)), 13, 700, col, cls="pop", d=round(T1 + U * n1, 2))
+        a2 += T(gx - 6 + px * n2, yb + 15, f(round(n2, 2)), 13, 700, col, cls="pop", d=round(T2 + U * n2, 2))
+        s += G(a1, "out", TS) + a2
+        e = T2 + 4.2
+        for i, (lab, v) in enumerate([("Avg. BW util.", bw), ("Avg. block util.", blk)]):
+            bad = v < 60
+            s += T(x0 + 54 + 94 * i, 303, lab, 11, 400, MUTED, cls="fade", d=e)
+            s += T(x0 + 54 + 94 * i, 321, f"{v}%", 15, 700, RED if bad else col, cls="pop", d=e + .1)
+        return s
+
+    s4 = ""
+    for i, (n, sub, m, bw, blk) in enumerate([
+            ("FlashAccel", "one plane per request", m_flashaccel, 32, 83),
+            ("HBFlex", "requests share planes", m_hbflex, 46, 79),
+            ("Flint", "every request on all planes", m_flint, 63, 55),
+            ("LaFlash", "session groups + fast pages", m_laflash, 63, 74)]):
+        s4 += panel(6 + 198 * i, n, sub, m(), i == 3, bw, blk)
+    s4 += G(R(286, 290, 228, 26, "#fff", RED, 13, 1.6) + T(400, 308, "State transition: 2 sleep, 2 wake", 12.5, 700, RED), "flash", TS - .5)
+    lx, ly = 40, 346
+    for i in range(4):
+        s4 += R(lx + 17 * i, ly - 10, 14, 10, COL[i], "none", 1.5, 0)
+    s4 += T(lx + 74, ly, "Active", 12, 400, K, "start")
+    for i, c in enumerate([G4, G3, MUTED, DARK]):
+        s4 += R(lx + 132 + 17 * i, ly - 10, 14, 10, "#fff", c, 1.5, 1.3, dash="3 2")
+    s4 += T(lx + 206, ly, "Dormant", 12, 400, K, "start")
+    for i, c in enumerate([G3, DARK]):
+        s4 += R(lx + 278 + 18 * i, ly - 10, 14, 10, c, RED, 1.5, 1.8)
+    s4 += T(lx + 319, ly, "Just woken", 12, 400, K, "start")
+    s4 += T(770, ly, "Chart: BW util. (%) over normalized read latency", 11, 400, MUTED, "end")
+
+    # ---- how LaFlash maps (Fig. 11b) ----------------------------------------
+    S1, S2, S3 = 3.0, 6.2, 9.4
+    gx, gy, px, py, w, h = 64, 98, 33, 23, 27, 16
+    order0 = [0, 3, 5, 6, 1, 2, 4, 7]
+    P1C = {0: 0, 3: 2, 5: 3, 6: 5, 1: 0, 2: 2, 4: 4, 7: 5}
+
+    def yy(r, grp):
+        return gy + py * r + (12 if grp and r >= 4 else 0)
+
+    s5 = axes(gx - 8, gy - 10, 292, 214, True) + T(gx + 130, gy - 18, "Pages", 13, 400, K)
+    s5 += f'<g style="transform-box:view-box" transform="rotate(-90 {gx - 18} {gy + 96})">' + T(gx - 18, gy + 96, "Plane", 13, 400, K) + "</g>"
+    s5 += G(P(f"M{gx - 4},{gy + 4 * py + 2.5} H{gx + 8 * px + 4}", RED, 2), "fade", S1 + .9)
+    s5 += G(R(gx - 5, gy - 5, 4 * px + 3, 8 * py + 16, "none", LINE, 3, 2) +
+            R(gx + 4 * px + 3, gy - 5, 4 * px + 3, 8 * py + 16, "none", RED, 3, 2) +
+            T(gx + 2 * px, gy + 8 * py + 28, "Slow pages", 13, 400, MUTED) +
+            T(gx + 6 * px, gy + 8 * py + 28, "Fast pages", 13, 700, RED), "fade", S2 + .9)
+    for r0, q in enumerate(order0):
+        for i in range(LEN[q]):
+            b = 4 * GROUP[q]
+            x0, y0 = gx + px * i, yy(r0, False)
+            x1, y1 = gx + px * (P1C[q] + i // 4), yy(b + i % 4, True)
+            c2 = SLOW[q] if (i < 4 and q in SLOW) else FAST[q]
+            x2, y2 = gx + px * c2 + (8 if c2 > 3 else 0), y1
+            c = cell(x2, y2, w, h, q, S3)
+            c = G(c, "move", S1, f"--dx:{x0 - x1}px;--dy:{y0 - y1}px")
+            s5 += G(c, "move", S2, f"--dx:{x1 - x2}px;--dy:0px")
+    tabs = [("Ctx Length Imbalance", "one request per plane", 0.2, 8),
+            ("1. Session Grouping", "similar Σ(Ctx Len) per group", S1, 4),
+            ("2. Fast-Page Allocation", "residual imbalance in fast pages: 1/3 parallelism required", S2, 3.08),
+            ("3. Group FIFO", "group-wise admission on state transitions", S3, 2.83)]
+    cells0 = [(q, r, c) for r, q in enumerate(order0) for c in range(LEN[q])]
+    segs = [util(cells0, BEFORE), [(1, 1), (1, .625), (1, 1), (1, .25)], LF1, LF2]
+    cx0, yb, ux, hh = 440, 244, 37, 110
+    s5 += axes(cx0, yb - hh - 16, 326, hh + 16)
+    s5 += T(cx0 - 8, yb - hh + 5, "100", 12, 400, K, "end") + T(cx0 - 8, yb - hh / 2 + 5, "50", 12, 400, K, "end") + T(cx0 - 8, yb + 4, "0", 12, 400, K, "end")
+    s5 += T(cx0, yb - hh - 24, "BW Util (%)", 13, 400, K)
+    s5 += T(cx0 + 150, yb + 36, "Normalized Latency per HBF Read", 13, 400, K)
+    for i, (nm, sub, d, lat) in enumerate(tabs):
+        b, n = bars(cx0, yb, ux, hh, segs[i], d + 1.0 if i else .6, .14)
+        b += T(cx0 + ux * n, yb + 18, f"{lat:g}", 15, 700, BLUE if i else K, cls="pop", d=round((d + 1.0 if i else .6) + .14 * n, 2))
+        hd = T(40, 32, nm, 18, 700, K, "start") + T(40, 53, sub, 13.5, 400, RED if i else MUTED, "start")
+        g = G(hd, "fade", d) + b
+        s5 += g if i == 3 else G(g, "out", round(tabs[i + 1][2] - .05, 2))
+        s5 += T(cx0 + 18 + 78 * i, 322, f"{lat:g}", 20 if i == 3 else 17, 700, BLUE if i == 3 else MUTED, cls="pop", d=d + 1.6)
+        if i:
+            s5 += T(cx0 - 21 + 78 * i, 321, "▶", 12, 400, K, cls="fade", d=d + 1.5)
+
+    # ---- agent states (Fig. 3, 4) -------------------------------------------
+    def hexa(x, y, u, hh, fill=G6, cls=None, d=None):
+        c = 4
+        return (f'<path d="M{x},{y} l{c},{-hh / 2} h{u - 2 * c} l{c},{hh / 2} l{-c},{hh / 2} h{-(u - 2 * c)} Z" '
+                f'fill="{fill}" stroke="{K}" stroke-width="1.5"{a(cls, d)}/>')
+
+    def states(x0, name, labels, rows, t0, dt):
+        gx, gy, pit, cw, ch, rp = x0 + 78, 92, 42, 35, 34, 52
+        s = T(gx + 102, 34, name, 15, 700, K)
+        s += axes(gx - 10, gy - 22, 232, 190) + T(gx + 214, gy + 188, "Turns", 13, 400, K, "end")
+        for r, (lab, row) in enumerate(zip(labels, rows)):
+            y = gy + rp * r
+            s += T(gx - 18, y + 22, lab, 13, 400, K, "end")
+            for t, k in enumerate(row):
+                if k == "A":
+                    s += R(gx + pit * t, y, cw, ch, BLUE_LT, AO, 7, 1.8, "pop", round(t0 + dt * t, 2))
+                elif k == "D":
+                    s += R(gx + pit * t, y, cw, ch, "#f9f9f9", G3, 7, 1.8, "fade", round(t0 + dt * t, 2), "4 3")
+        return s, gx, gy, pit, cw, ch, rp
+
+    t0, dt = .6, 1.1
+    s1, gx, gy, pit, cw, ch, rp = states(2, "Tool Calls (0.1–100 s)", ["Request 0", "Request 1", "Request 2"],
+                                         ["ADDAD", "-ADDD", "--ADD"], t0, dt)
+    for r, c, n in [(0, 1, 1.6), (0, 4, .6), (1, 2, 2.6), (2, 3, 1.6)]:
+        x, y, w = gx + pit * c - 3.5, gy + rp * r + ch / 2, pit * n
+        s1 += P(f"M{x},{y - 20} V{y + 20}", RED, 2, cls="fade", d=round(t0 + dt * c - .2, 2))
+        s1 += lin(P(f"M{x},{y} H{x + w}", RED, 2, f"{p}-r"), "growx lin", round(t0 + dt * c, 2), round(dt * n, 2))
+    b, gx, gy, pit, cw, ch, rp = states(310, "Graph Transitions (~10 s)", ["Node A", "Node B", "Node C"],
+                                        ["ADDAD", "-ADDA", "--ADD"], t0, dt)
+    s1 += b
+    for (c, r0, r1) in [(0, 0, 1), (1, 1, 2), (2, 2, 0), (3, 0, 1)]:
+        xa, xb = gx + pit * c + cw - 3, gx + pit * (c + 1) + 4
+        ya, yb = gy + rp * r0 + (ch if r1 > r0 else 0), gy + rp * r1 + (0 if r1 > r0 else ch)
+        s1 += P(f"M{xa},{ya} L{xb},{yb}", RED, 2, f"{p}-r", "fade", round(t0 + dt * (c + 1) - .25, 2))
+    bx, by = 662, 260
+    s1 += T(bx + 54, 34, "State Amplification", 15, 700, K) + axes(bx - 10, 70, 134, by - 70)
+    for i, (lab, v) in enumerate([("LLMs", 1), ("Agents", 4.2)]):
+        s1 += lin(R(bx + 8 + 54 * i, by - 38 * v, 34, 38 * v, G6 if i == 0 else BLUE_LT, K if i == 0 else AO, 0, 2), "grow lin", 1.0 + .6 * i, .8 + 3 * i)
+        s1 += T(bx + 25 + 54 * i, by - 38 * v - 8, f"{v:.1f}×", 16, 700, K if i == 0 else RED, cls="pop", d=1.8 + 3.6 * i)
+        s1 += T(bx + 25 + 54 * i, by + 20, lab, 13, 400, K)
+    s1 += T(bx + 52, by + 38, "(loop workflow)", 11, 400, MUTED)
+    s1 += R(270, 334, 18, 14, BLUE_LT, AO, 3, 1.6) + T(296, 346, "Active states", 13, 400, K, "start")
+    s1 += R(410, 334, 18, 14, "#f9f9f9", G3, 3, 1.6, dash="3 2") + T(436, 346, "Dormant states", 13, 400, K, "start")
+
+    # ---- QLC-HBF (Fig. 5, 10) -----------------------------------------------
+    u, q0, rate = 14.5, .6, .13   # px per bus slot, start, seconds per slot
+
+    def pipe(lx, sx, name, dies, n, tr, ybus):
+        s = T(lx, 30, name, 16, 700, K, "start")
+        for die, y in dies:
+            s += T(lx, y + 11, f"Die {die}", 12.5, 400, K, "start")
+            s += lin(R(sx + u * die, y, u * tr, 13, G6, K, 0, 1.6), "growx lin", round(q0 + rate * die, 2), round(rate * tr, 2))
+        s += T(lx, ybus + 5, "Bus", 12.5, 400, K, "start")
+        s += lin(P(f"M{sx},{ybus} H{sx + u * tr - 2}", K, 1.6, f"{p}-a"), "growx lin", q0, round(rate * tr, 2))
+        for i in range(n):
+            s += hexa(sx + u * (tr + i), ybus, u, 14, cls="pop", d=round(q0 + rate * (tr + i), 2))
+        return s
+
+    s2 = pipe(16, 66, "SLC-HBF", [(i, 46 + 21 * i) for i in range(4)], 4, 4, 140)
+    s2 += pipe(258, 318, "QLC-HBF", [(0, 46), (1, 67), (2, 88), (14, 130)], 15, 15, 160)
+    s2 += T(340, 30, "4× capacity", 14, 700, BLUE, "start")
+    s2 += T(262, 121, "⋮", 14, 700, K, "start") + T(560, 121, "⋱", 14, 700, K, cls="fade", d=2)
+    s2 += T(318 + u * 7.5, 180, "α× longer read latency", 13.5, 700, RED, cls="fade", d=2.6)
+    s2 += P("M592,50 L750,122", RED, 1.8, cls="fade", d=3.4, dash="4 3")
+    s2 += T(784, 62, "α× larger parallelism", 13.5, 700, RED, "end", "fade", 3.4)
+    s2 += P("M16,198 H784", G4, 1.5)
+    h0 = 5.2
+    s2 += T(16, 222, "QLC page read latency", 14, 700, K, "start", "fade", h0 - .4)
+    for i, (lab, sens, us) in enumerate([("LSB", 1, 4), ("CSB", 2, 6), ("MSB", 6, 14), ("TSB", 6, 14)]):
+        y, fast = 236 + 27 * i, i < 2
+        s2 += T(16, y + 13, lab, 13, 400, K, "start", "fade", h0 - .2)
+        s2 += lin(R(56, y, 13 * us, 17, BLUE_LT if fast else G4, AO if fast else MUTED, 0, 1.6), "growx lin", h0, round(.11 * us, 2))
+        s2 += T(56 + 13 * us + 7, y + 13, f"{us} µs", 12.5, 700 if fast else 400, BLUE if fast else K, "start", "pop", round(h0 + .11 * us, 2))
+    for y, lab, c, d in [(236, "Fast", BLUE, h0 + .9), (290, "Slow", MUTED, h0 + 1.8)]:
+        s2 += G(P(f"M290,{y} h7 v44 h-7", c, 1.8) + T(304, y + 27, lab, 14, 700, c, "start"), "fade", d)
+    s2 += T(400, 222, "Planes required to keep the bus busy", 14, 700, K, "start", "fade", 7.2)
+    for j, (lab, n, c, fl, y) in enumerate([("Fast", 2, AO, BLUE_LT, 236), ("Slow", 6, MUTED, G4, 290)]):
+        for i in range(6):
+            x, on = 400 + 48 * i, i < n
+            s2 += R(x, y, 42, 44, "#fff", K if on else G3, 3, 1.6, "fade", 7.2) if not on else R(x, y, 42, 44, "#fff", K, 3, 1.8, "fade", 7.2)
+            if on:
+                s2 += G(R(x + 5, y + 13, 32, 18, fl, c, 2, 1.6) + T(x + 21, y + 26.5, lab, 11.5, 700, BLUE if j == 0 else DARK), "pop", round(7.7 + .7 * j + .12 * i, 2))
+    s2 += T(694, 264, "1/3", 20, 700, RED, "start", "pop", 9.3)
+
+    # ---- results (Fig. 14, 16, 17) ------------------------------------------
+    s6 = T(215, 28, "Normalized Throughput", 16, 700, K) + T(215, 46, "MiniMax-M2.7, loop workflow", 12, 400, MUTED)
+    ax, sc6 = 142, 43
+    for v in (0, 2, 4, 6):
+        s6 += P(f"M{ax + sc6 * v},58 V222", G4 if v else K, 1.4 if v else 2) + T(ax + sc6 * v, 238, str(v), 12, 400, K)
+    for i, (lab, v) in enumerate([("SLC-HBF", 1), ("Naïve QLC-HBF", .33), ("+ CDA", 2.84), ("+ Session Group", 5.31), ("+ Fast Page", 6.18)]):
+        y, d = 66 + 31 * i, .5 + 1.2 * i
+        s6 += T(ax - 10, y + 15, lab, 13, 400, K, "end", "fade", d)
+        s6 += R(ax, y, sc6 * v, 21, BLUE if i > 1 else G3, "none", 0, 0, "growx", d)
+        s6 += T(ax + sc6 * v + 7, y + 15.5, f"{v:g}×", 13, 700, RED if i == 1 else (BLUE if i > 1 else K), "start", "pop", d + .7)
+    s6 += T(622, 28, "Throughput vs. Ideal CDA", 16, 700, K) + T(622, 46, "average across models and workflows", 12, 400, MUTED)
+    vb, vh = 222, 150
+    for v in (0, 50, 100):
+        y = vb - vh * v / 100
+        s6 += P(f"M490,{y} H772", G4 if v else K, 1.4 if v else 2) + T(482, y + 4, str(v), 12, 400, K, "end")
+    for i, (lab, v) in enumerate([("FlashAccel", 38), ("HBFlex", 54), ("Flint", 62), ("LaFlash", 68)]):
+        x, d, ours = 506 + 68 * i, 6.6 + .35 * i, i == 3
+        s6 += R(x, vb - vh * v / 100, 44, vh * v / 100, BLUE if ours else [G4, G3, LINE][i], "none", 0, 0, "grow", d)
+        s6 += T(x + 22, vb - vh * v / 100 - 7, f"{v}%", 14, 700, BLUE if ours else K, cls="pop", d=d + .7)
+        s6 += T(x + 22, 238, lab, 12, 700 if ours else 400, BLUE if ours else K)
+    s6 += P("M20,256 H780", G4, 1.5)
+    for x, n, l1, l2, d in [(140, "7.04×", "throughput", "vs. SLC-HBF + batch expansion", 8.8),
+                            (400, "10.96×", "energy efficiency", "vs. SLC-HBF + batch expansion", 9.2),
+                            (660, "2.36×", "throughput", "vs. QLC-HBF + CDA", 9.6)]:
+        s6 += T(x, 298, n, 32, 700, BLUE, cls="pop", d=d)
+        s6 += T(x, 320, l1, 14, 700, K, cls="fade", d=d) + T(x, 339, l2, 12, 400, MUTED, cls="fade", d=d)
+
+    # ---- system architecture (Fig. 9) ---------------------------------------
+    X, Y = (lambda v: round(8 + v * .305, 1)), (lambda v: round(v * .305 + 1, 1))
+
+    def B(x0, y0, x1, y1, fill="#fff", stroke=K, rx=1, sw=1.7, cls=None, d=None):
+        return R(X(x0), Y(y0), round((x1 - x0) * .305, 1), round((y1 - y0) * .305, 1), fill, stroke, rx, sw, cls, d)
+
+    def L(x, y, s, size=13, w=400, fill=K, cls=None, d=None, anchor="middle"):
+        return T(X(x), Y(y), s, size, w, fill, anchor, cls, d)
+
+    def V(x, y, s, size=12):
+        return f'<g style="transform-box:view-box" transform="rotate(-90 {X(x)} {Y(y)})">' + L(x, y, s, size) + "</g>"
+
+    def dot(xa, ya, xb, yb, d, t=.7, r=5):
+        """A KV packet travelling from a to b, then disappearing."""
+        c = C(X(xb), Y(yb), r, BLUE, "#fff", 1.2)
+        m = lin(c, "move lin", d, t, f"--dx:{X(xa) - X(xb):.1f}px;--dy:{Y(ya) - Y(yb):.1f}px")
+        return G(G(m, "fade quick", d), "out quick", round(d + t, 2))
+
+    sa = L(455, 82, "Heterogeneous", 17, 700) + L(455, 162, "HBM-HBF System", 17, 700)
+    for i in range(4):
+        y = 255 + 170 * i
+        sa += P(f"M{X(270)},{Y(y + 66)} H{X(333)} M{X(577)},{Y(y + 66)} H{X(640)}", K, 1.7)
+        sa += B(25, y, 270, y + 133, G6 if i == 0 else INK, K, 3) + L(147, y + 83, "HBM" if i == 0 else "Q-HBF", 14, 400, K if i == 0 else "#fff")
+        sa += B(639, y, 883, y + 133, INK, K, 3) + L(761, y + 83, "Q-HBF", 14, 400, "#fff")
+    sa += B(333, 255, 577, 898, "#fff", K, 3) + L(455, 590, "GPU", 15)
+    sa += P(f"M{X(563)},{Y(916)} v5 H{X(655)} v-5 M{X(609)},{Y(932)} v5", K, 1.5) + L(609, 992, "UCIe Interconnect", 12.5)
+    # core die
+    core = P(f"M{X(885)},{Y(253)} L{X(982)},{Y(96)} M{X(887)},{Y(385)} L{X(982)},{Y(951)}", K, 1.3, dash="3 2")
+    core += L(1330, 78, "QLC-HBF Core Die", 14)
+    for o in (3, 2, 1, 0):
+        core += B(982 + 24 * o, 96 + 18 * o, 1685 + 24 * o, 951 + 18 * o)
+    core += B(1023, 125, 1643, 567, G6) + L(1333, 182, "NAND Die", 13)
+    core += B(1023, 651, 1643, 917, G6) + L(1333, 706, "CMOS Die", 13)
+    for x in (1049, 1146):
+        core += B(x, 205, x + 82, 547) + V(x + 56, 376, "Plane") + B(x, 729, x + 82, 899) + V(x + 56, 814, "Peri.")
+    core += L(1276, 382, "···", 13, 700) + L(1276, 820, "···", 13, 700)
+    core += B(1320, 205, 1617, 547) + L(1468, 256, "Plane", 12) + B(1343, 275, 1594, 470) + L(1468, 320, "Block", 11.5) + L(1470, 528, "⋮", 12, 700)
+    for r in range(4):
+        for c in range(4):
+            core += B(1358 + 56.5 * c, 333 + 33 * r, 1410 + 56.5 * c, 356 + 33 * r, K, "none", 0, 0)
+    core += B(1320, 729, 1617, 899) + V(1374, 814, "Peri.") + B(1400, 747, 1601, 808) + L(1500, 791, "Row Ctrl.", 10.5) + B(1400, 821, 1601, 881) + L(1500, 865, "Col Ctrl.", 10.5)
+    for i in range(8):
+        if i not in (3, 4):
+            core += P(f"M{X(1107 + 67.5 * i)},{Y(572)} V{Y(647)}", AO, 1.6)
+    core += L(1343, 626, "CBA", 12.5)
+    sa += G(core, "fade", .9)
+    # NAND string and base die
+    st = P(f"M{X(1580)},{Y(333)} L{X(1887)},{Y(103)} M{X(1580)},{Y(356)} L{X(1833)},{Y(408)}", K, 1.3, dash="3 2")
+    st += L(2183, 78, "NAND String", 14)
+    for o in (3, 2, 1, 0):
+        st += B(1833 + 18 * o, 157 - 18 * o, 2481 + 18 * o, 408 - 18 * o)
+    st += L(2157, 222, "QLC Pages", 13) + L(1864, 262, "Fast", 11.5, 700, BLUE, anchor="start") + L(2456, 262, "Slow", 11.5, 400, MUTED, anchor="end")
+    st += f'<path d="M{X(1866)},{Y(282)} H{X(2450)}" stroke="{RED}" stroke-width="2" marker-start="url(#{p}-r)" marker-end="url(#{p}-r)"/>'
+    for i, n in enumerate(["LSB", "CSB", "MSB", "TSB"]):
+        st += B(1855 + 155 * i, 311, 1993 + 155 * i, 382, BLUE_LT if i < 2 else G4, K) + L(1924 + 155 * i, 361, n, 12)
+    sa += G(st, "fade", 1.8)
+    bd = L(2183, 500, "QLC-HBF Base Die", 14) + B(1833, 521, 2536, 1004)
+    bd += B(1861, 629, 2032, 896) + L(1946, 748, "NAND", 12) + L(1946, 796, "PHY", 12)
+    bd += B(2056, 548, 2313, 976) + L(2184, 726, "Base Die", 12.5) + L(2184, 778, "Controller", 12.5)
+    bd += B(2336, 629, 2508, 896) + L(2422, 748, "UCIe", 12) + L(2422, 796, "PHY", 12)
+    for i in range(4):
+        bd += f'<path d="M{X(1692)},{Y(632 + 55 * i)} L{X(1758)},{Y(681 + 55 * i)} H{X(1828)}" fill="none" stroke="{AO}" stroke-width="1.6" marker-end="url(#{p}-b)"/>'
+    bd += L(1765, 622, "TSV", 12)
+    sa += G(bd, "fade", 2.6)
+
+    # read path: page -> CMOS die -> base die -> GPU
+    r0 = 4.0
+    hot = lambda x0, y0, x1, y1, d, e, sw=2.6: G(B(x0, y0, x1, y1, "none", BLUE, 1, sw, "fade quick", d), "out", e)
+    re = 8.2
+    for r in range(4):
+        sa += G(B(1358, 333 + 33 * r, 1410, 356 + 33 * r, BLUE_MID, "none", 0, 0, "pop", r0 + .08 * r), "out", re)
+    sa += hot(1320, 205, 1617, 547, r0, re)
+    for k in range(3):
+        o = .22 * k
+        sa += dot(1384, 480, 1384, 760, round(r0 + .6 + o, 2))
+        sa += dot(1660, 690, 1860, 760, round(r0 + 1.4 + o, 2), .6)
+        sa += dot(1946, 850, 2422, 850, round(r0 + 2.1 + o, 2), .9)
+        sa += dot(700, 321, 455, 321, round(r0 + 3.1 + o, 2), .7)
+    sa += hot(1320, 729, 1617, 899, r0 + 1.2, re) + hot(1833, 521, 2536, 1004, r0 + 2.0, re) + hot(639, 255, 883, 388, r0 + 3.0, re) + hot(333, 255, 577, 898, r0 + 3.7, re)
+    sa += G(T(400, 346, "Resume: dormant states are read from QLC-HBF", 14, 700, BLUE, cls="fade", d=r0), "out", re)
+    # write path: GPU -> HBM buffer -> QLC-HBF
+    w0 = 8.8
+    for k in range(3):
+        sa += dot(420, 321, 190, 321, round(w0 + .3 + .35 * k, 2))
+        sa += dot(190, 360, 720, 360, round(w0 + 2.5 + .18 * k, 2), 1.0)
+    sa += B(25, 255, 270, 388, "none", BLUE, 3, 2.8, "fade", w0) + B(639, 255, 883, 388, "none", BLUE, 3, 2.8, "fade", w0 + 3.3)
+    sa += T(400, 346, "Write: fresh KV is buffered in HBM, then written back to QLC-HBF", 14, 700, BLUE, cls="fade", d=w0)
+
     return svg(p, "LaFlash explainer", [
-        scene("Problem", "Coding agents idle on tool calls; HBM can't keep their KV caches, so contexts are recomputed.", s1),
-        scene("Idea", "Capacity-driven acceleration: retain dormant KV in QLC high-bandwidth flash and read it back on resume.", s2),
-        scene("Result", "Page-aware placement and write buffering make QLC practical: <b>7.04× throughput</b>.", s3),
-    ])
+        scene("States", "Agents keep pausing. Counting dormant states, they hold <b>4.2×</b> the state that is active.", s1, 8500),
+        scene("CDA", "Same capacity. <b>CDA</b> keeps dormant states and reads them back; recomputing takes 2.7k× the latency.", s3, 10500),
+        scene("QLC", "QLC provides the capacity for CDA, but slow reads need many planes working in parallel. Its <b>fast pages</b> need only a third of them.", s2, 12000),
+        scene("System", "One HBM and seven QLC-HBF stacks around the GPU. HBM absorbs writes; QLC-HBF holds the states.", sa, 13500),
+        scene("Mapping", "When requests sleep and wake, prior mappings leave planes idle or blocks half-empty. <b>LaFlash</b> keeps both utilizations high.", s4, 13000),
+        scene("LaFlash", "Balance groups, absorb the residual in fast pages, and keep it balanced as states change: read latency <b>8 → 2.83</b>.", s5, 13500),
+        scene("Results", "QLC alone is slower than SLC. With CDA and the LaFlash mapping it becomes <b>7.04×</b> faster on average.", s6, 12500),
+    ], 360)
 
 
 # ---------------------------------------------------------------------------
