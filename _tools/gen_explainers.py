@@ -238,7 +238,7 @@ def elmoe():
     s2 += G(t(606, 28, "High Acceptance within HB Capacity", 16.5, 700)
             + f'<image href="{IMG}acceptance.jpg" x="408" y="42" width="386" height="295.7"/>', "fade", 3.6)
     s2 += G(C(615.3, 149.1, 17, "none", HOT, 3, "blink", 4.6), "pop", 4.6)
-    s2 += R(414, 356, 13, 13, ACT, K, 0, 1.6) + t(433, 368, "HB-Cachable Draft Config.", 14.5, anchor="start") + R(632, 356, 13, 13, "#ffff00", K, 0, 1.6) + t(651, 368, "Optimal Point", 14.5, anchor="start")
+    s2 += G(R(414, 356, 13, 13, ACT, K, 0, 1.6) + t(433, 368, "HB-Cachable Draft Config.", 14.5, anchor="start") + R(632, 356, 13, 13, "#ffff00", K, 0, 1.6) + t(651, 368, "Optimal Point", 14.5, anchor="start"), "fade", 3.6)
 
     # ---- 3, 4. Elastic-SD on the 3D stack (Fig. 6, 7; Sec. IV-V): 16 HB banks, each right above its own PE -----
     # Draft: light passes, one per token, MSB slices of cached experts only. Verify: all tokens at once, so many
@@ -246,10 +246,10 @@ def elmoe():
     # The memories are drawn logically (which expert), the logic die physically: MSB slices drop from each bank to
     # its own PE (tensor parallel), LSB slices pass every PE on the streamline (data parallel).
     DX, DY, GAP = 100, 128, 166
-    HB, LG, EX = (14, 188), (14, 188 + GAP), (543, 354)
+    HB, LG, EX = (14, 188), (14, 188 + GAP), (394, 354)
     rows = [(.79, .97), (.58, .76), (.24, .42), (.03, .21)]
-    cells = [(9 + 97 * c, r) for r in rows for c in range(4)]
-    CW = 91  # tile width; left half = MSB slice, right half = LSB slice
+    cells = [(9 + 79 * c, r) for r in rows for c in range(4)]
+    CW = 74  # tile width; left half = MSB slice, right half = LSB slice
 
     def pt(pl, x, v):
         return pl[0] + x + DX * v, pl[1] - DY * v
@@ -288,28 +288,35 @@ def elmoe():
     # expert, cached, time of the MSB drop, time of the stream from EXT; the first one is slower
     ver = [(0, True, .85, 1.05), (3, True, .5, .75), (4, True, .5, .75), (5, False, 0, 1.0), (6, False, 0, 2.0)]
     ly = LG[1] - DY * .5  # height of the streamline link
-    beams = "".join("M%.1f,%.1f V%.1f " % (pt(LG, x + o, (v0 + v1) / 2) + (pt(LG, x, (v0 + v1) / 2)[1] - GAP,)) for x, (v0, v1) in cells for o in (18, 28))
+    beams = "".join("M%.1f,%.1f V%.1f " % (pt(LG, x + o, (v0 + v1) / 2) + (pt(LG, x, (v0 + v1) / 2)[1] - GAP,)) for x, (v0, v1) in cells for o in (15, 24))
 
     # back to front: external link, logic die, hybrid bonds, HB die
-    s3 = shp(poly(LG, 395, .36, EX[0] - LG[0] + 8, .64), EXL, "none", 0)
-    s3 += die(LG, 402) + grid(LG, "all", "#fff") + shp(poly(LG, 9, .47, 400, .53), K, K, 1)
+    s3 = shp(poly(LG, 323, .36, EX[0] - LG[0] + 8, .64), EXL, "none", 0)
+    s3 += die(LG, 330) + grid(LG, "all", "#fff") + shp(poly(LG, 9, .47, 328, .53), K, K, 1)
     s3 += f'<path d="{beams}" fill="none" stroke="{VIO}" stroke-width="2" opacity=".28"/>'
-    top = die(HB, 402, "#eaf4fa") + die(EX, 146)
-    hbp = {e: pt(HB, x, v) for e, (x, v) in {0: (85, .72), 1: (200, .72), 3: (315, .72), 2: (85, .27), 4: (200, .27), 7: (315, .27)}.items()}
-    exp_ = {e: pt(EX, x, v) for e, (x, v) in {0: (27, .73), 1: (57, .73), 3: (87, .73), 2: (117, .73), 4: (25, .27), 7: (53, .27), 5: (84, .27), 6: (119, .27)}.items()}
+    top = die(HB, 330, "#eaf4fa") + die(EX, 296)
+    hbp = {e: pt(HB, x, v) for e, (x, v) in {0: (66, .72), 1: (163, .72), 3: (260, .72), 2: (66, .27), 4: (163, .27), 7: (260, .27)}.items()}
+    exp_ = {e: pt(EX, 53 + 63 * (i % 4), (.72, .27)[i // 4]) for i, e in enumerate([0, 1, 3, 2, 4, 7, 5, 6])}
+    SW, SH = 28, 31  # one 4-bit slice; a full INT8 expert is always two of them, in both memories
 
-    def hb(e, f=None, st=K, sw=2, col=K):
-        return sl(*hbp[e], 58, 32, "msb", "", f, st, sw) + t(round(hbp[e][0] + 2, 1), round(hbp[e][1] + 6, 1), f"E{e}", 16, 700, col)
+    def half_(x, y, part, lab, f, st=K, sw=2, col=K, dash=None):
+        s = sl(x + (-SW / 2 if part == "msb" else SW / 2), y, SW, SH, part, "", f, st, sw, dash=dash)
+        return s + (t(round(x + (-SW / 2 + 1 if part == "msb" else SW / 2 - 1), 1), round(y + 5.5, 1), lab, 15, 700, col) if lab else "")
 
-    def ext(e, f=None, st=K, sw=1.8):
+    def hb(e, f=None, st=K, sw=2, col=K):  # the MSB half only
+        return half_(*hbp[e], "msb", f"E{e}", f, st, sw, col)
+
+    def ext(e, f=None, st=K, sw=2):  # the LSB half, or both halves if the expert is not cached
         x, y = exp_[e]
-        if e in (5, 6):  # not cached: all 8 bits are only here
-            return shp(f"M{x - 4:.1f},{y - 12:.1f} H{x + 4:.1f} a12,12 0 0 1 0,24 H{x - 4:.1f} a12,12 0 0 1 0,-24 Z", f or PUR_LT, st, sw) + t(round(x, 1), round(y + 5, 1), f"E{e}", 12.5, 700)
-        return sl(x, y, 25, 24, "lsb", "", f, st, sw) + t(round(x - 1, 1), round(y + 5, 1), f"E{e}", 12.5, 700)
+        if e in (5, 6):
+            return "".join(half_(x, y, part, f"E{e}", f or PUR_LT, st, sw) for part in ("msb", "lsb"))
+        return half_(x, y, "lsb", f"E{e}", f, st, sw)
+    top += "".join(half_(*hbp[e], "lsb", "", "none", MUTED, 1.4, dash="3 3") for e in hbp)
+    top += "".join(half_(*exp_[e], "msb", "", "none", MUTED, 1.4, dash="3 3") for e in hbp)
     top += "".join(hb(e) for e in hbp if e != 2) + "".join(ext(e) for e in exp_)
-    top += t(10, 78, "HB MEM", 16, 700, anchor="start") + t(10, 96, "Hot MSB", 14, it=True, anchor="start")
+    top += t(10, 78, "HB MEM", 16, 700, anchor="start") + t(10, 96, "MSB Only", 14, it=True, anchor="start")
     top += t(10, 382, "Logic Die", 16, 700, anchor="start") + t(87, 382, "16 PEs", 14, it=True, anchor="start")
-    top += t(640, 219, "EXT MEM", 16, 700, anchor="start")
+    top += t(500, 219, "EXT MEM", 16, 700, anchor="start") + t(580, 219, "LSB or Full INT8", 14, it=True, anchor="start")
 
     def phase(now):
         """Elastic-SD alternates between two phases; each has its own scene."""
@@ -317,6 +324,8 @@ def elmoe():
         for i, (n, f) in enumerate((("Draft", HBC), ("Verify", "#d9c4ea"))):
             x, on = 10 + 96 * i, i == now
             s += R(x, 8, 88, 30, f if on else "#fff", K if on else G3, 5, 2.4 if on else 2) + t(x + 44, 29, n, 16.5, 700 if on else 400, K if on else MUTED)
+        s += sl(225, 23, 36, 25, "msb", "", "#fff") + sl(261, 23, 36, 25, "lsb", "", "#fff")  # key to the slices
+        s += t(227, 27.5, "MSB", 12.5, 700) + t(259, 27.5, "LSB", 12.5, 700)
         return s + t(350, 29, "Tokens", 14.5, anchor="end")
 
     key = lambda s_, c, t0, t1, z=19: dur(t(300, 384, s_, z, 700, c), t0, t1 and round(t1 - .2, 2))
@@ -358,12 +367,12 @@ def elmoe():
         q += dur(b, d - .2, t1) if k else G(b, "out quick", t1)
     q += R(545, 47, 13, 13, HBC, K, 0, 1.6) + t(563, 58, "HB", 14, anchor="start")
     q += P(f"M{gx - 8},{gb} H{gx + 222}", K, 2) + "".join(t(bx[e], gb + 17, f"E{e}", 14) for e in order) + box(600, 45, 120, 26, "Top-2 Router", "#fff", size=15)
-    q += shp(poly(EX, 3, .02, 143, .98), "#fff", "none", 0, .68)
+    q += shp(poly(EX, 3, .02, 293, .98), "#fff", "none", 0, .68)
     for k, (d, sc, pick, miss) in enumerate(toks):
         t1 = toks[k + 1][0] if k < 4 else 9
         q += "".join(dur(hb(e, None, ACT, 4), (.35, 1.15)[j] if k == 0 else d - .15, t1 - .12) for j, e in enumerate(pick))
         if miss is not None:  # the missed expert is only in EXT, and draft does not go there
-            q += dur(ext(miss, None, PUR, 3) + P(f"M{exp_[miss][0]:.1f},{exp_[miss][1] - 14:.1f} V{ly} H478", K, 2.2, f"{p}-a", dash="5 4") + cross(528, ly, 10, .9 if k == 0 else d - .15, HOT, 4), .65 if k == 0 else d - .2, t1 - .12)
+            q += dur(ext(miss, None, PUR, 3) + P(f"M{exp_[miss][0]:.1f},{exp_[miss][1] - 17:.1f} V{ly} H403", K, 2.2, f"{p}-a", dash="5 4") + cross(424, ly, 10, .9 if k == 0 else d - .15, HOT, 4), .65 if k == 0 else d - .2, t1 - .12)
         lit += drop(d, t1 - .05)
         lit += beam(d)
     top += q + key("MSB Only", "#1f6fa8", 1.5, None)
@@ -373,7 +382,8 @@ def elmoe():
 
     top += dur(t(546, 374, '<tspan font-weight="700">MSB (TP):</tspan> Each PE Gets Its Own Slice', 13.5, anchor="start"), 1.5)
 
-    sD = low + lit + high + top
+    inset = lambda s_: f'<g style="transform-box:view-box;transform-origin:0 0" transform="translate(50 24) scale(.875)">{s_}</g>'  # same text size and margins as the other scenes
+    sD = inset(low + lit + high + top)
 
     # ---- verify: all tokens at once; every expert they route to is needed in full precision
     lit, top = "", phase(1) + "".join(C(x, 24, 9.5, B3, K, 2) for x in tx)
@@ -396,8 +406,8 @@ def elmoe():
         q += dur(ext(e, "#c9aee6", ACT, 3), d2, t1 - .1) + par(d2, t1 if e != 6 else None, 1, "LSB" if hit else "8 Bits")
         tm = .85 if k == 0 else .6 if hit else .62 if e != 6 else 1.2  # 2. one chunk train passes the PE columns one after another
         for c in range(4):
-            b = round(d2 + tm * (.36 + .17 * (3 - c)), 2)
-            f = G(grid(LG, "lsb" if hit else "all", "#c9aee6", ACT, 2.2, (c,)), "fade quick", b)
+            b = round(d2 + tm * (.3 + .2 * (3 - c)), 2)
+            f = G(("" if hit else grid(LG, "msb", "#c9aee6", ACT, 2.2, (c,))) + grid(LG, "lsb", "#c9aee6", ACT, 2.2, (c,)), "fade quick", b)
             lit += G(f, "out quick", t1) if e != 6 else f
             if e == 6:  # this column computes E6 while its MSB slice is written up into the banks
                 lit += lin(ride(grid(HB, "msb", HBC, ACT, 2.2, (c,)), 0, GAP, round(b + .25, 2), .5), "flash lin", round(b + .25, 2), .65)
@@ -413,7 +423,7 @@ def elmoe():
         top += C(tx[k], 24, 9.5, "#b9f3cf" if ok else F2, K if ok else G3, 2, "fade", round(b, 2))
         top += G(P(f"M{tx[k] - 4.5},23 l3.5,4 l6,-8", "#00a848", 2.6), "pop", round(b, 2)) if ok else cross(tx[k], 24, 4.5, round(b, 2), HOT, 2.4)
 
-    sV = low + lit + high + top
+    sV = inset(low + lit + high + top)
 
     # ---- 4. results (Fig. 1 right, curves traced from the figure) ---------
     xs = [1512, 1560, 1600, 1640, 1662, 1700, 1740, 1780, 1816, 1860, 1925, 1990, 2050, 2120, 2200, 2300, 2420]
@@ -448,7 +458,7 @@ def elmoe():
         scene("Problem", "Speculative decoding verifies many tokens at once. In MoE this <b>loads most experts</b>, so SD is slower than AR at small batches.", s1, 8000, .75),
         scene("Motivation", "Using only <b>hot experts</b> and their <b>upper bits</b> gives a draft model that fits in HB memory and still agrees with the original model.", s2, 8000),
         scene("Elastic\u2011SD (Draft)", "Elastic-SD drafts with the <b>MSB slices of hot experts</b> in HB memory. A missed expert is replaced by the next best one in HB.", sD, 5800),
-        scene("Elastic\u2011SD (Verify)", "All drafted tokens are verified at once. LSB slices and missed experts stream in from external memory, so <b>the output is lossless</b>. The hot E6 is also written to HB.", sV, 10400),
+        scene("Elastic\u2011SD (Verify)", "All tokens are verified at once, with the missing bits read from external memory, so <b>the output is lossless</b>.", sV, 10400),
         scene("Results", "The cache helps at small batches and Elastic-SD at larger ones. Curves are from the paper’s overview figure.", s7, 8000, .7),
     ], 400)
 

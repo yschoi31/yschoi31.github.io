@@ -169,6 +169,14 @@ figure.sb {
     #sb-lf .sb-step { font-size: 0.66em; }
     #sb-fx .sb-step { font-size: 0.54em; padding-left: 0.3em; padding-right: 0; }
 }
+/* ELMoE-3D has two long step names: size the steps by their text so that each stays on one line */
+#sb-el .sb-steps { display: flex; }
+#sb-el .sb-step { flex: 1 1 auto; font-size: 0.68em; padding-left: 0.6em; padding-right: 0.5em; white-space: nowrap; }
+#sb-el .sb-num { margin-right: 0.35em; }
+@media (max-width: 600px) {
+    #sb-el .sb-num { display: none; }
+    #sb-el .sb-step { font-size: 0.52em; padding-left: 0.4em; padding-right: 0.2em; }
+}
 #sb-lf svg, #sb-fx svg, #sb-el svg, #sb-rt svg, #sb-sv svg, #sb-sm svg { font-family: Arial, Helvetica, sans-serif; }
 
 .sb-steps {
