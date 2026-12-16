@@ -3,7 +3,7 @@ Usage: python3 _tools/gen_explainers.py _includes/explainers
 Palette follows the LaFlash figures: ~70% neutral gray, ~20% blue, ~10% red.
 Each scene is a <g class="sc">; animation helpers (fade/pop/move/grow/flow) are styled in
 _sass/_custom.scss and driven by assets/js/storyboard.js."""
-import os, random, re, sys
+import math, os, random, re, sys
 
 OUT = sys.argv[1]
 os.makedirs(OUT, exist_ok=True)
@@ -432,266 +432,296 @@ def elmoe():
 
 # ---------------------------------------------------------------------------
 def slicemoe():
-    """Redrawn from the author's slides and the paper: Fig. 1 (miss penalty), Fig. 4 (DBSC), Fig. 5 + Table 1 (AMAT), Fig. 6/10 (PCW), Fig. 8 + Sec. 6.3 (results)."""
+    """SliceMoE in the author's slide style. Coordinates follow the original slides (1500 px wide) and are scaled per panel."""
     p = "sm"
-    MSB, LSB = BLUE, BLUE_MID
+    CA, CA1, CA2, CA3, CA4 = "#57aadd", "#79bce3", "#9acceb", "#ddeef8", "#eff7fc"
+    HIT, MISS, MISSF, SEL, OFF, HOT = "#02df63", "#c90035", "#d94d72", "#9a13a9", "#a62861", "#ff0000"
+    B1, B2, B3, YEL, F2 = "#82ade8", "#a8c6ee", "#d2e1f7", "#fec400", "#f2f2f2"
+    MONO = "Consolas,'DejaVu Sans Mono',Menlo,monospace"
+    FIRE, ICE = ("{{ base_path }}/images/research/slicemoe/" + f for f in ("fire.png", "ice.png"))
 
-    def head(s):
-        return T(400, 27, s, 16, 800, K)
+    def t(x, y, s, size=32, w=400, fill=K, anchor="middle", it=False, cls=None, d=None, font=None, bg=None, bw=0):
+        s = re.sub(r"_\{(.+?)\}", r'<tspan dy="6" font-size="%d">\1</tspan><tspan dy="-6">&#8203;</tspan>' % (size * .65), s)
+        s = re.sub(r"\^\{(.+?)\}", r'<tspan dy="-%.1f" font-size="%d">\1</tspan><tspan dy="%.1f">&#8203;</tspan>' % (size * .34, size * .62, size * .34), s)
+        o = (f'<text x="{x}" y="{y}" font-size="{size}" font-weight="{w}" fill="{fill}" text-anchor="{anchor}"'
+             + (' font-style="italic"' if it else "") + (f' font-family="{font}"' if font else "") + f">{s}</text>")
+        if bg:
+            x0 = {"middle": x - bw / 2, "start": x - 6, "end": x - bw + 6}[anchor]
+            o = f'<rect x="{x0}" y="{y - size * .86}" width="{bw}" height="{size * 1.14}" fill="{bg}"/>' + o
+        return G(o, cls, d) if cls else o
 
-    def dome(cx, cy, r, up, fill, stroke="none", sw=0, dash=None):
-        """Half circle: the dome on top is the MSB slice, the bowl below it is the LSB slice."""
-        y = cy - 1.5 if up else cy + 1.5
-        ds = f' stroke-dasharray="{dash}"' if dash else ""
-        return f'<path d="M{cx - r},{y} A{r},{r} 0 0 {1 if up else 0} {cx + r},{y} Z" fill="{fill}" stroke="{stroke}" stroke-width="{sw}"{ds}/>'
+    def during(s, on, off=None):
+        s = G(s, "fade quick", on)
+        return G(s, "out quick", off) if off is not None else s
 
-    def full(cx, cy, r):
-        return dome(cx, cy, r, True, MSB) + dome(cx, cy, r, False, LSB)
+    def at(s, x, y, k):
+        return f'<g style="transform-box:view-box;transform-origin:0 0" transform="translate({x} {y}) scale({k})">{s}</g>'
 
-    def hbar(x, y, w, col, d, h=16):
-        return R(x, y, round(w, 1), h, col, "none", 0, cls="growx", d=d)
+    def rot(s, x, y):
+        return f'<g style="transform-box:view-box;transform-origin:0 0" transform="rotate(-90 {x} {y})">{s}</g>'
 
-    # ---- 1. Miss penalty ----------------------------------------------------
-    s1 = head("A DRAM miss reads the expert from Flash")
-    s1 += R(60, 48, 220, 50, DARK, "none", 6) + T(170, 79, "XPU", 16, 800, "#fff")
-    s1 += R(60, 148, 220, 66, BLUE_LT, BLUE, 6, 1.8) + T(74, 176, "DRAM", 14, 800, BLUE_DK, "start") + T(74, 194, "8 GB", 12, 400, BLUE_DK, "start")
-    s1 += R(60, 264, 220, 92, G6, LINE, 6, 1.8) + T(74, 292, "Flash", 14, 800, INK, "start") + T(74, 310, "256 GB", 12, 400, INK, "start")
-    for k in range(3):
-        s1 += C(160 + 36 * k, 181, 12, BLUE, "none", 0)
-    for r in range(3):
-        for k in range(5):
-            s1 += C(150 + 26 * k, 284 + 25 * r, 8.5, "#fff", MUTED, 1.4)
-    s1 += P("M110,144 V102", INK, 2, f"{p}-k") + P("M110,260 V218", INK, 2, f"{p}-k")
-    s1 += T(296, 118, "16 GB/s", 12.5, 700, INK, "start") + T(296, 134, "~2 pJ/bit", 12, 400, INK, "start")
-    s1 += T(296, 234, "1.75 GB/s", 12.5, 700, RED, "start") + T(296, 250, "103 pJ/bit", 12, 700, RED, "start")
-    s1 += T(142, 128, "hit", 12.5, 800, BLUE, cls="fade", d=.4) + T(144, 244, "miss", 12.5, 800, RED, cls="fade", d=.9)
-    s1 += G(G(C(196, 116, 11, BLUE, "#fff", 1.5), "move", .4, "--dy:65px"), "fade quick", .3)
-    s1 += lin(C(228, 240, 10, RED, "#fff", 1.5), "move lin", .8, 1.6, "--dy:69px")
-    # decode timeline
-    s1 += P("M392,48 V356", G4, 1.3) + T(590, 58, "Decode timeline", 13, 700)
-    for i, n in enumerate(["XPU", "DRAM", "Flash"]):
-        y = 70 + 30 * i
-        s1 += R(462, y, 314, 25, G6, "none", 0) + T(454, y + 17, n, 12, 700, INK, "end")
-    bar = lambda x, i, w, f, t, d, tc="#fff": G(R(x, 70 + 30 * i, w, 25, f, "#fff", 0, 1) , "growx", d) + T(x + w / 2, 87 + 30 * i, t, 11.5, 700, tc, cls="fade", d=d + .3)
-    s1 += bar(462, 0, 36, G3, "gate", .2, INK)
-    s1 += bar(498, 1, 46, BLUE, "hit", .5) + bar(544, 0, 34, DARK, "FFN", .9)
-    s1 += bar(498, 2, 180, RED, "miss", .8) + bar(678, 1, 46, RED, "miss", 2.4) + bar(724, 0, 34, DARK, "FFN", 2.8)
-    s1 += G(P("M582,82 H720", RED, 1.6, f"{p}-r") + R(626, 74, 50, 16, G6, "none", 0) + T(651, 87, "stall", 12, 800, RED), "fade", 2.9)
-    # energy against miss rate
-    s1 += P("M416,178 H776", G4, 1.2) + T(590, 200, "MoE energy vs. miss rate", 13, 700)
-    x0, x1, yb, k = 470, 740, 326, 1.0
-    s1 += R(x0, yb - 6, x1 - x0, 6, BLUE, "none", 0)
-    s1 += G(f'<path d="M{x0},{yb - 6} L{x1},{yb - 115} V{yb - 6} Z" fill="{RED_LT}" stroke="none"/>' + P(f"M{x0},{yb - 6} L{x1},{yb - 115}", RED, 2), "growx", 3.4)
-    s1 += P(f"M{x0},212 V{yb} H{x1 + 12}", INK, 1.5)
-    for v in (0, 50, 100):
-        s1 += T(x0 + (x1 - x0) * v / 100, yb + 15, f"{v}%", 11, 400, MUTED)
-    s1 += T(x0 - 8, yb - 1, "6 J", 12, 800, BLUE, "end") + T(x1 - 4, yb - 120, "115 J", 14, 800, RED, "end", "fade", 4.0)
-    s1 += T(672, 296, "Flash → DRAM", 12, 700, RED, cls="fade", d=3.9) + T(605, 356, "miss rate", 11, 400, MUTED)
+    def dome(cx, cy, r, up, fill="#fff", st=K, sw=3, dash=None, gap=1.5):
+        y = cy - gap if up else cy + gap
+        da = f' stroke-dasharray="{dash}"' if dash else ""
+        return f'<path d="M{cx - r},{y} A{r},{r} 0 0 {1 if up else 0} {cx + r},{y} Z" fill="{fill}" stroke="{st}" stroke-width="{sw}" stroke-linejoin="round"{da}/>'
 
-    # ---- 2. DBSC ------------------------------------------------------------
-    s2 = head("Same DRAM space, same token, same gating scores")
-    s2 += P("M400,42 V362", G4, 1.3)
-    hs, base, bw, gap = [104, 76, 44, 36, 14, 8], 284, 40, 10
+    def draw(dd, col, d, tm=.6, sw=3, mk=None, dash=None):
+        s = f'<path d="{dd}" pathLength="1" fill="none" stroke="{col}" stroke-width="{sw}" class="draw" style="--d:{d}s;--t:{tm}s"/>'
+        return s + (f'<path d="{dd}" fill="none" stroke="none" stroke-width="{sw}" marker-end="url(#{p}-{mk})" class="fade quick" style="--d:{d + tm:.2f}s"/>' if mk else "")
 
-    def col(x, name, color, t, sliced):
+    img = lambda h, x, y, w: f'<image href="{h}" x="{x}" y="{y}" width="{w}" height="{w}"/>'
+    fatarrow = lambda x, y: P(f"M{x},{y} H{x + 36}", K, 8) + f'<path d="M{x + 30},{y - 13} L{x + 54},{y} L{x + 30},{y + 13} Z" fill="{K}"/>'
+
+    # ---- 1. On-premises environment, decode execution, energy breakdown --------
+    X = lambda y: 180 * (y - 70) / 360
+    trap = lambda y0, y1, f: f'<path d="M{312 - X(y0)},{y0} H{312 + X(y0)} L{312 + X(y1)},{y1} H{312 - X(y1)} Z" fill="{f}" stroke="{MUTED}" stroke-width="3"/>'
+    s = t(315, 45, "On-Premises Env.", 36, 700) + trap(70, 213, "#e6effa") + trap(221, 320, B3) + trap(328, 430, B2)
+
+    def dbl(cy, w, h):
+        return (f'<path d="M312,{cy - h} L{312 + w},{cy - h + 14} H{312 + w * .55} V{cy + h - 14} H{312 + w} L312,{cy + h} L{312 - w},{cy + h - 14} H{312 - w * .55} V{cy - h + 14} H{312 - w} Z" '
+                f'fill="#fff" stroke="{MUTED}" stroke-width="3"/>')
+    s += dbl(217, 44, 28) + dbl(326, 20, 28)
+    s += t(312, 172, "XPU", 29) + t(312, 285, "DRAM(8GB)", 28) + t(312, 398, "Flash(256GB)", 28)
+    for y, a1, a2, b, e in [(212, "▲", "▼", "16GB/s", "~2pJ/bit"), (320, "▼", "▲", "1.75GB/s", "103pJ/bit")]:
+        s += G(t(106, y, a1 + " BW", 30, 400, HOT) + t(106, y + 37, b, 25, 400, HOT) + t(512, y, a2 + " R/W E", 30, 400, HOT) + t(512, y + 37, e, 25, 400, HOT), "fade", .2 if y < 300 else .6)
+    ex = lambda cx, cy, f: C(cx, cy, 12, f, K, 3)
+    s += lin(ex(312, 200, B2), "move lin", .5, .7, "--dy:52px") + lin(ex(312, 305, B1), "move lin", .9, 2.2, "--dy:58px")
+    s1 = at(s, -30, 32, .68)
+
+    def table(x, y, rows, title_):
+        o = t(x + 400, y, title_, 35, 700)
+        for i, (n, _) in enumerate(rows):
+            o += R(x, y + 29 + 51 * i, 130, 50, F2, "none", 0) + t(x + 65, y + 65 + 51 * i, n, 33, 700)
+        for i, (_, bl) in enumerate(rows):
+            for (a0, a1, l, f, d) in bl:
+                b = R(x + a0, y + 28 + 51 * i, a1 - a0, 51, f, K, 0, 3) + t(x + (a0 + a1) / 2, y + 64 + 51 * i, l, 31)
+                o += G(b, "growx", d) if d is not None else b
+        for i in range(4):
+            o += P(f"M{x - 2},{y + 28 + 51 * i} h772", K, 3)
+        return o
+    r = table(0, 30, [("XPU", [(206, 286, "attn", "#fff", None), (286, 321, "g", "#fff", None), (440, 487, "ffn", B2, 1.4), (720, 767, "ffn", B1, 3.6)]),
+                      ("DRAM", [(147, 265, "attn", "#fff", None), (321, 440, "Hit E_{#}", B2, .6), (587, 720, "Miss E_{#}", B1, 2.9)]),
+                      ("Flash", [(321, 587, "Miss E_{#}", B1, 1.0)])], "Decode Execution")
+    r += G(P("M497,82 H712", HOT, 4, f"{p}-r") + t(603, 93, "Stall", 31, 700, HOT, bg="#fff", bw=92), "fade", 3.8)
+    ox, oy = 60, -240
+    x0, x1, yb, y6, yt = ox + 198, ox + 670, oy + 863, oy + 843, oy + 628
+    r += t(ox + 434, oy + 570, "MoE Energy Breakdown", 35, 700) + R(ox + 163, oy + 593, 537, 271, "#fff", K, 0, 3)
+    r += R(x0, y6, x1 - x0, 20, B3, K, 0, 3) + P(f"M{ox + 163},{yt} H{x1}", G4, 3, dash="3 7")
+    r += G(f'<path d="M{x0},{y6} L{x1},{yt} V{y6} Z" fill="{B1}" stroke="{K}" stroke-width="3" stroke-linejoin="round"/>', "growx", 4.2)
+    for i, (f, l) in enumerate([(B1, "Flash &gt; DRAM"), (B3, "DRAM &gt; XPU")]):
+        r += R(ox + 203, oy + 615 + 38 * i, 26, 26, f, K, 0, 3) + t(ox + 250, oy + 638 + 38 * i, l, 29, 400, K, "start")
+    for v, l in ((yt, "115"), (oy + 763, "50"), (y6, "6")):
+        r += P(f"M{ox + 163},{v} h18", K, 3) + t(ox + 156, v + 9, l, 26, 400, K, "end")
+    for k, l in enumerate(("0", "50", "100")):
+        xx = x0 + (x1 - x0) * k / 2
+        r += P(f"M{xx},{yb} v10", K, 3) + t(xx, yb + 35, l, 25)
+    r += t(ox + 434, yb + 68, "Miss-Rate (%)", 31) + rot(t(ox + 92, oy + 730, "Energy [J]", 31), ox + 92, oy + 730)
+    r += G("".join(f'<text x="{ox + 644}" y="{oy + y}" font-size="33" text-anchor="end" fill="{HOT}" stroke="#fff" stroke-width="6" paint-order="stroke" font-weight="700">{w}</text>' for y, w in ((765, "Significant"), (811, "Miss Penalty"))), "pop", 4.9)
+    s1 += at(r, 386, 8, .51)
+
+    # ---- 2. DBSC: both caches side by side --------------------------------------
+    LS = "#cfe6f6"
+    hs, base, bw, gap = [104, 76, 44, 36, 14, 8], 264, 40, 10
+    dm = lambda cx, cy, r, up, f: dome(cx, cy, r, up, f, K, 1.8, gap=1)
+
+    def col(x, name, t0, sliced):
         bx = [x + 36 + (bw + gap) * k for k in range(6)]
-        s = T(x + 183, 56, name, 14, 800, color)
-        s += R(x + 22, 66, 322, 56, "#fff", BLUE, 8, 1.8) + T(x + 34, 89, "DRAM", 12.5, 800, BLUE_DK, "start")
-        s += T(x + 34, 106, "5 experts" if sliced else "3 experts", 12.5, 800 if sliced else 400, BLUE if sliced else INK, "start")
-        for k in range(6):
-            s += R(bx[k], base - hs[k], bw, hs[k], "#fff", INK, 0, 1.4)
-        s += P(f"M{x + 26},{base} H{x + 342}", INK, 1.6)
-        # slots in the cache: (expert index, MSB?, LSB?)
+        s = t(x + 183, 46, name, 16, 700)
+        s += R(x + 22, 54, 322, 52, "#fff", CA, 9, 2) + R(x + 23, 60, 320, 40, CA4, "none", 0)
+        s += t(x + 34, 77, "DRAM", 14, 700, K, "start") + t(x + 34, 94, f"# Exp = {5 if sliced else 3}", 14, 700 if sliced else 400, CA, "start", True)
         cached = [(0, 1, 0), (1, 1, 1), (2, 1, 0), (3, 1, 0), (4, 1, 0)] if sliced else [(1, 1, 1), (3, 1, 1), (4, 1, 1)]
+        glyph = lambda cx, cy, r, m, l: (dm(cx, cy, r, True, CA1) if m else "") + (dm(cx, cy, r, False, LS) if l else "")
+        for k in range(6):
+            s += R(bx[k], base - hs[k], bw, hs[k], "#fff", "none", 0)
         for j, (e, m, l) in enumerate(cached):
-            cx = x + (138 + 44 * j if sliced else 160 + 60 * j)
-            g = (dome(cx, 95, 15, True, MSB) if m else "") + (dome(cx, 95, 15, False, LSB) if l else "")
-            s += g
-            ty = base - hs[e] - 15
-            tx = bx[e] + bw / 2
-            g2 = (dome(tx, ty, 12, True, MSB) if m else "") + (dome(tx, ty, 12, False, LSB) if l else "")
-            s += G(G(g2, "move", t + .1 * j, f"--dx:{cx - tx:.0f}px;--dy:{95 - ty}px"), "fade quick", t + .1 * j)
-            # cached part of the bar
-            h = hs[e]
+            cx = x + (140 + 44 * j if sliced else 160 + 60 * j)
+            s += glyph(cx, 80, 14, m, l)
+            tx, ty, h = bx[e] + bw / 2, base - hs[e] - 16, hs[e]
+            s += G(G(glyph(tx, ty, 11.5, m, l), "move", t0 + .1 * j, f"--dx:{cx - tx:.0f}px;--dy:{80 - ty}px"), "fade quick", t0 + .1 * j)
             if sliced:
-                s += R(bx[e] + 3, base - h + 3, 16, h - 3, MSB, "none", 0, cls="grow", d=t + .7)
+                s += R(bx[e] + 5, base - h + 5, 13, h - 5, CA2, "none", 0, cls="grow", d=t0 + .7)
                 if l:
-                    s += R(bx[e] + 21, base - h + 3, 16, h - 3, BLUE_LT, "none", 0, cls="grow", d=t + .7)
+                    s += R(bx[e] + 22, base - h + 5, 13, h - 5, CA3, "none", 0, cls="grow", d=t0 + .7)
             else:
-                s += R(bx[e] + 3, base - h + 3, bw - 6, h - 3, MSB, "none", 0, cls="grow", d=t + .7)
-        # needed experts and the misses that come from Flash
-        s += G(P(f"M{bx[0]},{base + 5} v5 H{bx[2] + bw} v-5", INK, 1.6), "fade", t + 1.1)
-        need = ["MSB+LSB", "MSB", "MSB"] if sliced else ["full"] * 3
-        for k in range(3):
-            s += T(bx[k] + bw / 2, base + 24, need[k], 9.5 if sliced and k == 0 else 11, 700, INK, cls="fade", d=t + 1.1)
-        s += T(bx[3] + 4, base + 24, "needed by this token", 11, 400, MUTED, "start", "fade", t + 1.1)
-        tm = t + 1.9
-        fx, fy = x + 322, 150
-        s += G(R(fx - 22, fy - 13, 50, 24, RED, "none", 4) + T(fx + 3, fy + 4, "Flash", 12, 800, "#fff"), "fade", tm - .3)
+                s += R(bx[e] + 5, base - h + 5, bw - 10, h - 5, CA2, "none", 0, cls="grow", d=t0 + .7)
+        tm = t0 + 1.9
         for n, e in enumerate([0] if sliced else [0, 2]):
             h = hs[e]
-            if sliced:
-                rx_, rw = bx[e] + 21, 16
-            else:
-                rx_, rw = bx[e] + 3, bw - 6
-            s += R(rx_, base - h + 3, rw, h - 3, RED, "none", 0, cls="grow", d=tm + .7 + .35 * n)
-            tx, ty = bx[e] + bw / 2, base - h - 15
-            g2 = dome(tx, ty, 12, False, RED) if sliced else dome(tx, ty, 12, True, RED) + dome(tx, ty, 12, False, RED)
-            s += G(G(g2, "move", tm + .35 * n, f"--dx:{fx - 30 - tx:.0f}px;--dy:{fy - ty}px"), "fade quick", tm + .35 * n)
-        c = BLUE if sliced else RED
-        s += G(R(x + 22, 318, 322, 42, G6, "none", 6) + T(x + 34, 347, "25%" if sliced else "66.7%", 24, 800, c, "start")
-               + T(x + (92 if sliced else 120), 336, "miss rate", 12, 700, INK, "start") + T(x + (92 if sliced else 120), 351, "1 of 4 slices" if sliced else "2 of 3 experts", 11, 400, MUTED, "start")
-               + T(x + 332, 336, "read from Flash", 11, 400, MUTED, "end") + T(x + 332, 352, "1 LSB slice" if sliced else "2 full experts", 13, 800, c, "end"), "pop", tm + 1.3)
+            s += R(bx[e] + (22 if sliced else 5), base - h + 5, 13 if sliced else bw - 10, h - 5, MISSF, "none", 0, cls="grow", d=tm + .7 + .35 * n)
+        for k in range(6):
+            s += R(bx[k], base - hs[k], bw, hs[k], "none", K, 0, 1.8)
+            if k < 3:
+                s += R(bx[k], base - hs[k], bw, hs[k], "none", HOT if sliced and k == 0 else SEL, 0, 2.2, "fade", t0 + 1.1)
+        s += P(f"M{x + 26},{base} H{x + 342}", K, 2)
+        if sliced:
+            s += G(rot(t(bx[0] - 6, base - 52, "Single-Head", 14, 400, HOT), bx[0] - 6, base - 52), "fade", t0 + 1.1)
+        # what the token needs: one dot per slice (or per expert)
+        dots = [(0, 11, HIT), (0, 29, MISS), (1, 11, HIT), (2, 11, HIT)] if sliced else [(0, 20, MISS), (1, 20, HIT), (2, 20, MISS)]
+        xa, xb = bx[0] - 3, bx[2] + bw + 3
+        s += G(P(f"M{xa},{base + 4} q1,14 12,14 H{xb - 12} q11,0 12,-14", SEL, 1.8) + "".join(C(bx[k] + dx, base + 10, 3.6, c, "none", 0) for k, dx, c in dots)
+               + t((xa + xb) / 2, base + 32, "Required Experts", 13.5), "fade", t0 + 1.1)
+        # misses come from Flash
+        fx, fy = x + 318, 132
+        s += G(R(fx - 27, fy - 13, 54, 26, "#fff", K, 0, 2) + t(fx, fy + 5, "Flash", 15), "fade", tm - .3)
+        s += G(t(fx - 8, 163, "Lightweight" if sliced else "Offloading", 14, 700 if sliced else 400, OFF, it=sliced) + (t(fx - 8, 179, "Offloading", 14, 700, OFF, it=True) if sliced else ""), "fade", tm + .2)
+        for n, e in enumerate([0] if sliced else [0, 2]):
+            tx, ty = bx[e] + bw / 2, base - hs[e] - 16
+            g = dm(tx, ty, 11.5, False, MISSF) if sliced else dm(tx, ty, 11.5, True, MISSF) + dm(tx, ty, 11.5, False, MISSF)
+            s += G(G(g, "move", tm + .35 * n, f"--dx:{fx - 34 - tx:.0f}px;--dy:{fy - ty}px"), "fade quick", tm + .35 * n)
+        s += G(R(x + 22, 303, 322, 40, "#fff", CA if sliced else K, 8, 2) + t(x + 33, 331, "25%" if sliced else "66.7%", 23, 700, K, "start")
+               + t(x + (88 if sliced else 112), 320, "Miss Rate", 13.5, 700, K, "start") + t(x + (88 if sliced else 112), 336, "1 of 4 slices" if sliced else "2 of 3 experts", 12, 400, K, "start")
+               + t(x + 334, 320, "Miss Penalty", 12.5, 400, K, "end") + t(x + 334, 337, "1× LSB Slice" if sliced else "2× Full", 15, 700, OFF, "end"), "pop", tm + 1.3)
         return s
-
-    s2 += col(16, "Conventional: whole experts", INK, .2, False)
-    s2 += col(418, "DBSC: bit slices", BLUE, 4.0, True)
-    s2 += G(dome(690, 190, 9, True, MSB) + T(704, 190, "MSB slice", 11, 400, INK, "start") + dome(690, 203, 9, False, LSB) + T(704, 211, "LSB slice", 11, 400, INK, "start"), "fade", 4.0)
+    s2 = t(400, 21, "Same DRAM, Same Token, Same Gating Scores", 17.5, 700) + P("M400,36 V343", G4, 1.5)
+    s2 += col(16, "Conventional High-bit Caching", .2, False) + col(418, "Dynamic Bit-Sliced Caching", 4.0, True)
+    lg = ""
+    lg += R(118, 349, 478, 20, F2, "none", 0) + dome(134, 363, 8, True, CA1, K, 1.6) + t(147, 364, "MSB Slice", 13.5, 400, K, "start") + dome(227, 355, 8, False, LS, K, 1.6) + t(240, 364, "LSB Slice", 13.5, 400, K, "start")
+    for x, f, l in ((340, CA, "Cached"), (414, HIT, "Hit"), (462, MISS, "Miss"), (520, SEL, "Required")):
+        lg += C(x, 359, 6, f, "none", 0) + t(x + 10, 364, l, 13.5, 400, K, "start")
+    s2 += f'<g transform="translate(43 0)">{lg}</g>'
 
     # ---- 3. AMAT ------------------------------------------------------------
-    s3 = head("AMAT: cut the zero point together with the weight")
-    s3 += P("M400,44 V296", G4, 1.3)
-    st, zero, top = 11, 182, 8
-    Y = lambda v: zero - st * v
+    z, st = 360, 17.5
+    Y = lambda v: z - st * v
+    s = R(149, 349, 980, 24, "#ccf9e0", "none", 0)
+    s += t(373, 55, "Symmetric", 37, 700) + t(373, 98, "Vanilla Truncation", 37, 700) + t(373, 140, "Severe Accuracy Loss", 29) + fatarrow(570, 64)
+    s += t(991, 55, "Proposed Calibration-Free", 37, 700) + t(991, 98, "Asymmetric Matryoshka Quant (AMAT)", 37, 700) + t(991, 140, "Accurate High-bit &amp; Compatible Low-bit", 29)
 
-    def grid(x, w, vs, fill, stroke):
-        s = R(x, Y(max(vs)), w, Y(min(vs)) - Y(max(vs)), fill, stroke, 0, 1.4)
-        for v in vs:
-            s += P(f"M{x},{Y(v)} h{w}", stroke, .8)
-        return s
-    s3 += T(208, 60, "Plain truncation (symmetric)", 13.5, 800) + T(600, 60, "AMAT (asymmetric)", 13.5, 800, BLUE)
-    # left: values fall to the level below
-    s3 += T(124, 84, "4-bit", 12, 700) + T(286, 84, "2-bit", 12, 700)
-    s3 += grid(84, 80, range(-8, 8), G6, G3)
+    def ladder(x, w, hi, lo, grad, lines=None):
+        o = f'<rect x="{x}" y="{Y(hi)}" width="{w}" height="{Y(lo) - Y(hi)}" fill="url(#{p}-{grad})" stroke="{MUTED}" stroke-width="3"/>'
+        return o + "".join(P(f"M{x},{Y(v)} h{w}", MUTED if grad != "gl" else G3, 2.5) for v in (lines or range(lo, hi + 1)))
+    s += t(311, 205, "Symmetric", 28, font=MONO) + ladder(241, 130, 7, -8, "gb") + P(f"M241,{z} h130", HIT, 4)
     for v, l in ((7, "0111"), (0, "0000"), (-8, "1000")):
-        s3 += T(78, Y(v) + 4, l, 11.5, 400, INK, "end")
-    s3 += R(246, Y(7), 80, 15 * st, "#fdf3f3", G3, 0, 1.2)
+        s += P(f"M232,{Y(v)} h9", K, 3) + t(226, Y(v) + 9, l, 28, 400, K, "end", font=MONO)
+    s += t(228, 330, "Global Zero", 27, 700, K, "end")
+    s += f'<rect x="411" y="{Y(4)}" width="130" height="{12 * st}" fill="url(#{p}-gb)" stroke="{MUTED}" stroke-width="3"/>'
     for v, l in ((4, "01"), (0, "00"), (-4, "11"), (-8, "10")):
-        s3 += P(f"M246,{Y(v)} h80", RED if v else INK, 1.8) + T(332, Y(v) + 4, l, 12, 700, INK, "start")
-    dots = [(10, 7), (24, 3), (38, 6), (50, 2), (66, 5), (14, -1), (34, 1), (58, -2), (70, -6), (26, -5), (44, -3)]
-    for i, (dx, v) in enumerate(dots):
-        lo = (v // 4) * 4
-        s3 += C(84 + dx, Y(v), 4, INK, "#fff", 1)
-        s3 += G(P(f"M{246 + dx},{Y(v)} V{Y(lo)}", RED, 1.2, dash="2 2"), "fade", 1.5)
-        s3 += G(G(C(246 + dx, Y(lo), 4.5, RED, "#fff", 1), "move", 1.1, f"--dy:{Y(v) - Y(lo)}px"), "fade", .3)
-    s3 += P("M176,182 H232", INK, 2, f"{p}-k") + T(204, 174, "cut 2 bits", 11, 400, MUTED)
-    s3 += T(286, 290, "every value shifts down", 12, 800, RED, cls="fade", d=1.8)
-    # right: the levels follow the truncated zero point, then each value goes to its own level.
-    # q_low = q >> 2 and zp_low = 0110 >> 2 = 01, so value = 4 * (q_low - 1); the error stays within -1..+2 steps
-    X, zr, t = 494, zero + st, 2.6
-    Z = lambda v: zr - st * v
-    s3 += T(X + 40, 84, "4-bit", 12, 700) + T(X + 180, 84, "2-bit", 12, 700)
-    s3 += R(X, Z(9), 80, 15 * st, G6, G3, 0, 1.4) + "".join(P(f"M{X},{Z(v)} h80", G3, .8) for v in range(-6, 10))
-    s3 += P(f"M{X},{zr} H{X + 252}", BLUE, 2.5)
-    for v, l in ((9, "1111"), (-6, "0000")):
-        s3 += T(X - 6, Z(v) + 4, l, 11.5, 400, INK, "end")
-    s3 += T(X - 6, zr + 4, "zero 0110", 11.5, 800, BLUE, "end")
-    s3 += R(X + 140, Z(9), 80, 15 * st, "#f3f8fe", G3, 0, 1.2) + P(f"M{X + 140},{zr} h80", BLUE, 1.2)
+        s += P(f"M411,{Y(v)} h130", HOT, 3) + P(f"M541,{Y(v)} h10", K, 3) + t(558, Y(v) + 9, l, 28, 400, K, "start", font=MONO)
+    dots = [(42, 7), (61, 3), (102, 6), (20, 2), (112, 5), (12, -1), (80, 1), (72, -2), (122, -3), (32, -5), (52, -7), (92, -3)]
+    for dx, v in dots:
+        lo = v // 4 * 4
+        s += C(241 + dx, Y(v), 6.5, "#fff", K, 3)
+        if v != lo:
+            s += G(f'<circle cx="{411 + dx}" cy="{Y(v)}" r="6.5" fill="#fff" stroke="{HOT}" stroke-width="2.5" stroke-dasharray="3 2.5"/>' + P(f"M{411 + dx},{Y(v) + 8} V{Y(lo) - 8}", HOT, 2.5, f"{p}-r" if v - lo > 1 else None), "fade", 1.3)
+        s += G(G(C(411 + dx, Y(lo), 6.5, "#fff", K, 3), "move", .9, f"--dy:{Y(v) - Y(lo)}px"), "fade", .2)
+    s += t(476, 403, "Clipping", 30, 700, HOT, bg="#ffffffdd", bw=130, cls="pop", d=1.9)
+    # asymmetric side: zero point 0110 -> 01
+    ta = 2.8
+    s += t(813, 182, "Asymmetric", 27, font=MONO) + ladder(748, 130, 9, -6, "gg") + P(f"M748,{z} h130", HIT, 4)
+    for v, l in ((9, "1111"), (0, "0110"), (-6, "0000")):
+        s += P(f"M739,{Y(v)} h9", K, 3) + t(733, Y(v) + 9, l, 28, 400, K, "end", font=MONO)
+    s += G(f'<rect x="923" y="{Y(9)}" width="130" height="{15 * st}" fill="url(#{p}-gl)" stroke="{G3}" stroke-width="3"/>', "fade", ta)
     lv = ""
     for v, l in ((8, "11"), (4, "10"), (0, "01"), (-4, "00")):
-        lv += P(f"M{X + 140},{Z(v)} h80", BLUE if v == 0 else BLUE_DK, 2.6 if v == 0 else 1.8)
-        lv += T(X + 226, Z(v) - 5 if v == 0 else Z(v) + 4, l, 12, 800 if v == 0 else 700, BLUE if v == 0 else INK, "start")
-    s3 += G(G(lv, "move", t + .6, f"--dy:{2 * st}px"), "fade", t)
-    for dx, v in [(10, 9), (24, 5), (38, 7), (50, 3), (66, 6), (14, -1), (34, 1), (58, -2), (70, -5), (26, -4), (44, -3)]:
+        lv += P(f"M923,{Y(v)} h130", HIT if v == 0 else CA, 4 if v == 0 else 3) + P(f"M1053,{Y(v)} h12", K, 3) + t(1074, Y(v) + 9, l, 28, 700 if v == 0 else 400, "#00a848" if v == 0 else K, "start", font=MONO)
+    s += G(G(lv, "move", ta + .9, f"--dy:{2 * st}px"), "fade", ta)
+    for dx, v in [(42, 9), (61, 5), (102, 7), (20, 3), (112, 6), (12, -1), (80, 1), (72, -2), (122, -5), (32, -4), (52, -3)]:
         lo = 4 * ((v + 6) // 4 - 1)
-        s3 += C(X + dx, Z(v), 4, INK, "#fff", 1)
-        s3 += G(P(f"M{X + 140 + dx},{Z(v)} V{Z(lo)}", BLUE, 1.2, dash="2 2"), "fade", t + 2.2) if v != lo else ""
-        s3 += G(G(C(X + 140 + dx, Z(lo), 4.5, BLUE, "#fff", 1), "move", t + 1.9, f"--dy:{Z(v) - Z(lo)}px"), "fade", t)
-    s3 += G(G(T(X + 180, 290, "zero point 0110 → 01", 12, 800, BLUE), "fade quick", t + .5), "out quick", t + 1.9)
-    s3 += T(X + 180, 290, "values go to the nearest level", 12, 800, BLUE, cls="fade", d=t + 2.3)
-    # table
-    t = 6.0
-    s3 += P("M30,302 H770", G4, 1.2)
-    s3 += T(40, 330, "PPL, 3-bit slice", 12.5, 700, INK, "start") + T(40, 346, "cut from a 6-bit expert", 11, 400, MUTED, "start")
-    for i, (v, l, c) in enumerate([("3.7 × 10¹⁰", "plain truncation", RED), ("7.56", "AMAT", BLUE), ("7.29", "separate 3-bit copy", INK), ("7.01", "6-bit expert", INK)]):
-        s3 += G(T(268 + 152 * i, 332, v, 19, 800, c) + T(268 + 152 * i, 350, l, 11.5, 700 if i == 1 else 400, c if i == 1 else INK), "pop", t + .3 * i)
+        s += C(748 + dx, Y(v), 6.5, "#fff", K, 3)
+        if v != lo:
+            sg = 1 if v > lo else -1
+            s += G(f'<circle cx="{923 + dx}" cy="{Y(v)}" r="6.5" fill="#fff" stroke="{CA}" stroke-width="2.5" stroke-dasharray="3 2.5"/>' + (P(f"M{923 + dx},{Y(v) + 8 * sg} V{Y(lo) - 8 * sg}", CA, 2.5) if abs(v - lo) > 1 else ""), "fade", ta + 2.5)
+        s += G(G(C(923 + dx, Y(lo), 6.5, "#fff", K, 3), "move", ta + 2.2, f"--dy:{Y(v) - Y(lo)}px"), "fade", ta)
+    s += G(f'<path d="M985,503 V488 H977 L988,470 L999,488 H991 V503 Z" fill="{CA}"/>' + P("M923,505 h314", SEL, 3) + t(1080, 535, "Zero Point Truncation", 30, 700, SEL), "fade", ta + .4)
+    s += G(t(1246, 405, "ZP=01", 28, 700, "#00a848", "end", font=MONO) + R(1245, 380, 36, 34, "none", SEL, 0, 3) + t(1247, 405, "10", 28, 400, MUTED, "start", font=MONO), "fade", ta + .4)
+    s += t(1208, 262, "Better Adaptation", 30, 700, CA, it=True, bg=CA4, bw=270, cls="pop", d=ta + 3.2)
+    s3 = at(s, -16, -2, .555)
+    s3 += P("M26,303 H774", K, 1.5) + t(34, 330, "PPL, 3-bit slice", 14, 700, K, "start") + t(34, 348, "of a 6-bit expert", 12.5, 400, K, "start")
+    for i, (v, l, c) in enumerate([("3.7 × 10^{10}", "Vanilla Truncation", HOT), ("7.56", "AMAT", CA), ("7.29", "Separate 3-bit Copy", K), ("7.01", "6-bit Expert", K)]):
+        s3 += t(264 + 154 * i, 332, v.replace("^{10}", '<tspan dy="-7" font-size="13">10</tspan>'), 21, 700, c, cls="pop", d=6.6 + .25 * i) + t(264 + 154 * i, 352, l, 13, 400, K, cls="fade", d=6.6 + .25 * i)
 
-    # ---- 4. PCW -------------------------------------------------------------
-    s4 = head("PCW: fill the cache for decode while prefill is still running")
-    s4 += P("M400,42 V214", G4, 1.3) + P("M30,222 H770", G4, 1.2)
-    # both panels hold 16 slices
-    names = ["1", "2", "3", "…", "24", "25", "26"]
-    hot = {0: [(0, 1), (1, 0), (3, 0)], 1: [(0, 0), (2, 1)], 2: [(1, 0), (2, 0)], 4: [(0, 1)], 5: [(1, 0), (2, 0)], 6: [(0, 0), (2, 1), (3, 0)]}
+    # ---- 4. PCW: cache state at the end of prefill, side by side --------------------
+    s4 = t(400, 21, "Fill the Cache for Decode while Prefill is Still Running", 17.5, 700)
+    s4 += P("M400,36 V210", G4, 1.5) + P("M26,220 H774", K, 1.5)
+    names = ["1^{st}", "2^{nd}", "3^{rd}", "…", "24^{th}", "25^{th}", "26^{th}"]
+    lc = [(MISS, "#fae6eb"), ("#ff5a28", "#ffeeea"), (YEL, "#fff9e6"), None, ("#70ad47", "#eef5e8"), ("#0070c0", "#e6f1f9"), ("#a0507c", "#f6eaf0")]
+    hot = {0: [(0, 1), (1, 0), (3, 0)], 1: [(0, 0), (2, 1)], 2: [(1, 0), (2, 0)], 4: [(0, 1)], 5: [(1, 0), (2, 0)], 6: [(0, 0), (2, 1)]}  # 16 slices on both sides
 
-    def layers(x, warm, t):
-        s = T(x + 177, 56, "PCW: hot slices of every layer stay" if warm else "Without warmup: only the last layers stay", 13, 800, BLUE if warm else INK)
-        s += R(x, 66, 354, 112, "#fff", BLUE if warm else LINE, 8, 1.8) + T(x + 10, 170, "DRAM", 11, 800, MUTED, "start")
+    def layers(x, warm, t0):
+        s = t(x + 177, 46, "Predictive Cache Warmup" if warm else "Without Warmup", 16, 700)
+        s += R(x, 54, 354, 118, "#fff", CA if warm else K, 9 if warm else 0, 2) + t(x + 9, 165, "DRAM", 14, 400, K, "start")
+        s += t(x + 345, 165, "Hot slices of every layer stay" if warm else "Only the last layers stay", 13.5, 700 if warm else 400, CA if warm else MUTED, "end", True)
         step = .28
         for j, n in enumerate(names):
             cx = x + 33 + 48 * j
             if n == "…":
-                s += T(cx, 118, "…", 18, 700, MUTED)
+                s += t(cx, 112, "…", 20)
                 continue
-            s += T(cx, 82, f"L{n}", 11.5, 700, INK)
-            on = t + step * j
-            cells = "".join(full(cx - 10 + 20 * (q % 2), 100 + 24 * (q // 2) , 8) for q in range(4))
-            keep = "".join(dome(cx - 10 + 20 * (q % 2), 100 + 24 * (q // 2), 8, True, MSB) + (dome(cx - 10 + 20 * (q % 2), 100 + 24 * (q // 2), 8, False, LSB) if b else "") for q, b in hot[j])
-            last = not warm and j >= 5
-            s += G(cells, "pop", on) if last else G(G(cells, "pop", on), "out quick", on + step * 2 + .1)
+            on = t0 + step * j
+            s += R(cx - 21, 74, 42, 68, lc[j][1], lc[j][0], 8, 1.8) + t(cx, 70, n, 13, it=True)
+            pos = lambda q: (cx - 9.5 + 19 * (q % 2), 93 + 29 * (q // 2))
+            cells = "".join(C(*pos(q), 8, "#fff", K, 1.8) for q in range(4))
+            if not warm and j >= 5:
+                s += G(cells, "pop", on)
+            else:
+                s += G(G(cells, "pop", on), "out quick", on + step * 2 + .1)
             if warm:
-                s += G(keep, "fade quick", on + step * 2)
-            s += G(G(R(cx - 22, 88, 44, 50, "none", INK, 4, 1.6), "fade quick", on), "out quick", on + step)
-        s += T(x + 344, 170, "prefill, layer by layer", 11, 400, MUTED, "end")
-        td = t + step * 7 + .6
-        s += T(x + 10, 200, "decode", 12, 700, INK, "start", "fade", td)
-        for j, n in enumerate(names[:3]):
-            s += G(R(x + 70 + 92 * j, 186, 84, 21, BLUE if warm else RED, "none", 4) + T(x + 112 + 92 * j, 201, f"L{n} " + ("hit" if warm else "cold miss"), 12, 800, "#fff"), "pop", td + .2 + .25 * j)
+                s += "".join(f'<circle cx="{pos(q)[0]}" cy="{pos(q)[1]}" r="8" fill="none" stroke="{G3}" stroke-width="1.5" stroke-dasharray="2 2.4" class="fade quick" style="--d:{on + step * 2 + .1:.2f}s"/>' for q in range(4) if q not in [h[0] for h in hot[j]])
+                s += G("".join(dm(*pos(q), 8, True, CA1) + (dm(*pos(q), 8, False, LS) if b else "") for q, b in hot[j]) + img(FIRE, cx + 9, 61, 17), "pop", on + step * 2)
+            s += G(G(R(cx - 21, 74, 42, 68, "none", HIT, 8, 3.4), "fade quick", on), "out quick", on + step)
+        td = t0 + step * 7 + .6
+        s += t(x + 9, 199, "Decode", 14, 700, "#e0a800", "start", cls="fade", d=td)
+        for j, n in enumerate(("L1", "L2", "L3")):
+            bx_ = x + 72 + 93 * j
+            s += G(R(bx_, 182, 93, 25, "#fff", K, 0, 1.8) + ("" if warm else img(ICE, bx_ + 27, 186, 16)) + t(bx_ + 8, 200, n, 14, 400, K, "start")
+                   + (C(bx_ + 42, 195, 5, HIT, "none", 0) + t(bx_ + 52, 200, "Hit", 14, 700, "#00a848", "start") if warm else t(bx_ + 47, 200, "Miss", 14, 700, MISS, "start")), "pop", td + .2 + .25 * j)
         return s
-    s4 += layers(30, False, .2) + layers(416, True, 3.6)
-    t = 3.9
-    s4 += T(190, 246, "What stays in DRAM", 13, 700)
-    for i, (lab, m, l, sub) in enumerate([("high score", 1, 1, "MSB + LSB"), ("often used", 1, 0, "MSB only"), ("cold", 0, 0, "evicted")]):
-        cx = 84 + 106 * i
-        g = R(cx - 48, 258, 96, 94, G6, "none", 6) + T(cx, 278, lab, 12, 700) + T(cx, 341, sub, 12, 400)
-        g += dome(cx, 307, 16, True, MSB if m else "none", "none" if m else LINE, 0 if m else 1.4, None if m else "3 3")
-        g += dome(cx, 307, 16, False, LSB if l else "none", "none" if l else LINE, 0 if l else 1.4, None if l else "3 3")
-        s4 += G(g, "pop", t + .25 * i)
-    t = 6.6
-    s4 += P("M400,232 V356", G4, 1.3) + T(560, 246, "Decode energy / latency by initial cache state", 13, 700)
-    for i, (n, e, l) in enumerate([("Empty", 2.31, 1.96), ("Last layers", 1.84, 1.59), ("Random", 1.87, 1.62), ("PCW", 1.0, 1.0)]):
-        y, us = 256 + 25 * i, i == 3
-        s4 += T(492, y + 15, n, 12, 800 if us else 400, BLUE if us else INK, "end")
-        s4 += hbar(500, y, 82 * e, BLUE if us else MUTED, t + .12 * i, 10) + hbar(500, y + 10, 82 * l, BLUE_MID if us else G3, t + .12 * i, 10)
-        s4 += T(508 + 82 * e, y + 15, f"{e:g}× / {l:g}×", 12, 800 if us else 400, BLUE if us else INK, "start", "fade", t + .5 + .12 * i)
+    s4 += layers(26, False, .2) + layers(420, True, 3.6)
+    s4 += t(190, 241, "Hotness-Aware Caching", 15, 700)
+    for i, (lab, m, l, sub, ic) in enumerate([("High Score", 1, 1, "MSB + LSB", FIRE), ("Frequent", 1, 0, "MSB Only", FIRE), ("Cold", 0, 0, "Evicted", ICE)]):
+        cx = 78 + 112 * i
+        g = R(cx - 50, 250, 100, 112, "#fff", [CA, CA, G3][i], 8, 2) + img(ic, cx - 45, 256, 16) + t(cx + 8, 270, lab, 13.5, 700)
+        g += dome(cx, 309, 19, True, CA1 if m else "none", K if m else G3, 2, None if m else "3 3") + dome(cx, 309, 19, False, LS if l else "none", K if l else G3, 2, None if l else "3 3")
+        s4 += G(g + t(cx, 352, sub, 13.5), "pop", 3.9 + .25 * i)
+    s4 += P("M400,230 V364", G4, 1.5) + t(590, 241, "Cache Warmup Schemes", 15, 700)
+    for x, f, l in ((506, MISSF, "Decode Energy"), (630, YEL, "Decode Latency")):
+        s4 += R(x, 250, 11, 11, f, K, 0, 1.3) + t(x + 16, 260, l, 13, 400, K, "start")
+    for i, (nm, e, l) in enumerate([("Empty", 2.31, 1.96), ("Last", 1.84, 1.59), ("Random", 1.87, 1.62), ("PCW (Hot)", 1.0, 1.0)]):
+        y, us, d = 268 + 25 * i, i == 3, 6.6 + .12 * i
+        s4 += t(492, y + 15, nm, 13.5, 700 if us else 400, CA if us else K, "end")
+        s4 += R(500, y, round(82 * e, 1), 10, MISSF, K, 0, 1.4, "growx", d) + R(500, y + 10, round(82 * l, 1), 10, YEL, K, 0, 1.4, "growx", d)
+        s4 += t(508 + 82 * e, y + 15, f"×{e:g} / ×{l:g}", 13, 700, CA if us else K, "start", cls="fade", d=d + .5)
 
-    # ---- 5. Results ---------------------------------------------------------
-    s5 = head("Fewer misses at the same accuracy")
-    s5 += T(226, 58, "GSM8K accuracy vs. miss rate", 13, 700) + T(226, 74, "DeepSeek-V2-Lite, 2.4 GB cache", 11, 400, MUTED)
-    PX, PY = (lambda v: 70 + 33 * v), (lambda v: 320 - 23 * (v - 26))
-    for v in range(26, 37, 2):
-        s5 += P(f"M70,{PY(v)} H400", G5, 1) + T(62, PY(v) + 4, str(v), 11, 400, MUTED, "end")
-    for v in range(0, 11, 2):
-        s5 += T(PX(v), 336, str(v), 11, 400, MUTED)
-    s5 += P(f"M70,84 V320 H400", INK, 1.5) + T(235, 354, "high-bit normalized miss rate (%)", 11, 400, INK)
-    curves = [("3-bit cut", LINE, [(.65, 30), (.85, 30.4), (2.25, 31.1), (6.2, 32.45), (10, 32.35)]),
-              ("3-bit", DARK, [(.17, 26), (.3, 28.15), (.85, 31.15), (2.3, 32.15), (3.8, 31.85), (6.2, 32.5), (10, 33.7)]),
-              ("6-bit", RED, [(2.5, 26), (4.3, 30.25), (6.6, 32.3), (7.7, 34.1), (9.5, 35.8), (10, 35.8)])]
-    for i, (n, c, pts) in enumerate(curves):
+    # ---- 5. Results -----------------------------------------------------------
+    DJ = "'DejaVu Sans',Verdana,sans-serif"
+    PX, PY = (lambda v: 66 + 34 * v), (lambda v: 318 - 22.5 * (v - 26))
+    s5 = t(236, 30, "Deepseek-V2-Lite", 16, 700, font=DJ) + t(236, 52, "AMAT6/3 with 2.4GB Cache", 13.5, font=DJ)
+    for v_ in range(26, 37, 2):
+        s5 += P(f"M66,{PY(v_)} H406", G4, 1, dash="4 2") + P(f"M61,{PY(v_)} h5", K, 1.2) + t(57, PY(v_) + 4.5, str(v_), 12, font=DJ, anchor="end")
+    for v_ in range(0, 11, 2):
+        s5 += P(f"M{PX(v_)},70 V318", G4, 1, dash="4 2") + P(f"M{PX(v_)},318 v5", K, 1.2) + t(PX(v_), 336, str(v_), 12, font=DJ)
+    s5 += t(236, 357, "High-Bit Normalized Miss-Rate (%)", 12.5, font=DJ) + rot(t(26, 194, "GSM8K 5-shot Accuracy", 12.5, font=DJ), 26, 194)
+    cv = [("6b", SEL, [(2.5, 26), (4.3, 30.25), (6.6, 32.3), (7.7, 34.1), (9.5, 35.8), (10, 35.8)]), ("Trunc3b", CA, [(.65, 30), (.85, 30.4), (2.25, 31.1), (6.2, 32.45), (10, 32.35)]),
+          ("3b", HIT, [(.17, 26), (.3, 28.15), (.85, 31.15), (2.3, 32.15), (3.8, 31.85), (6.2, 32.5), (10, 33.7)])]
+    for i, (n_, c, pts) in enumerate(cv):
         dd = "M" + " L".join(f"{PX(x):.1f},{PY(y):.1f}" for x, y in pts)
-        s5 += f'<path d="{dd}" pathLength="1" fill="none" stroke="{c}" stroke-width="2.5" class="draw" style="--d:{.2 + .3 * i:.1f}s;--t:1s"/>'
-        s5 += "".join(C(round(PX(x), 1), round(PY(y), 1), 3.5, c, "#fff", 1, "fade", .5 + .3 * i + .08 * k) for k, (x, y) in enumerate(pts) if y > 26 and x < 10)
-    s5 += T(PX(5.1), PY(29.5), "6-bit", 12, 700, RED, "start", "fade", 1.4) + T(PX(1.7), PY(32.7), "3-bit", 12, 700, DARK, "start", "fade", 1.2)
-    s5 += T(PX(7.6), PY(31.5), "3-bit slice only", 11.5, 700, MUTED, "start", "fade", 1.0)
-    import math
-    sx, sy = PX(4.9), PY(34.87)
-    star = "M" + " L".join(f"{sx + (12 if k % 2 == 0 else 5) * math.sin(math.pi * k / 5):.1f},{sy - (12 if k % 2 == 0 else 5) * math.cos(math.pi * k / 5):.1f}" for k in range(10)) + " Z"
-    s5 += G(f'<path d="{star}" fill="{BLUE}" stroke="none"/>', "pop", 2.0) + T(sx - 16, sy + 5, "SliceMoE", 13, 800, BLUE, "end", "fade", 2.1)
-    s5 += P("M424,48 V356", G4, 1.3)
-    for i, (ttl, rows) in enumerate([("Decode energy", [("DeepSeek-V2-Lite", 2.37), ("Qwen1.5-MoE", 2.85)]), ("Decode latency", [("DeepSeek-V2-Lite", 1.81), ("Qwen1.5-MoE", 1.64)])]):
-        y0 = 58 + 144 * i
-        s5 += T(446, y0, ttl, 13.5, 800, INK, "start")
-        for j, (n, g) in enumerate(rows):
-            y, d = y0 + 12 + 58 * j, 2.6 + .9 * i + .35 * j
-            s5 += T(446, y + 11, n, 11.5, 400, INK, "start")
-            s5 += R(446, y + 17, 222, 13, G3, "none", 0) + T(452, y + 27.5, "high-bit Cache-Prior", 10, 400, INK, "start")
-            s5 += hbar(446, y + 31, 222 / g, BLUE, d, 13) + T(452, y + 41.5, "SliceMoE", 10, 700, "#fff", "start", "fade", d + .4)
-            s5 += T(772, y + 40, f"{g:g}×", 25, 800, BLUE, "end", "pop", d + .5)
-    s5 += T(772, 58, "reduction, up to", 11, 400, MUTED, "end") + T(772, 202, "speed-up, up to", 11, 400, MUTED, "end")
+        s5 += draw(dd, c, .2 + .4 * i, 1, 2) + "".join(C(round(PX(x), 1), round(PY(y), 1), 4, c, K, .8, "fade", .5 + .4 * i + .08 * k) for k, (x, y) in enumerate(pts) if y > 26 and x < 10)
+    s5 += R(66, 70, 340, 248, "none", K, 0, 1.3)
+    star = lambda sx, sy, r: f'<path d="M' + " L".join(f"{sx + (r if k % 2 == 0 else r * .42) * math.sin(math.pi * k / 5):.1f},{sy - (r if k % 2 == 0 else r * .42) * math.cos(math.pi * k / 5):.1f}" for k in range(10)) + f' Z" fill="#ffd700" stroke="{K}" stroke-width="1"/>'
+    s5 += G(star(PX(4.9), PY(34.87), 11), "pop", 2.0)
+    s5 += R(298, 222, 102, 90, "#fff", G4, 4, 1.2) + t(349, 237, "Quant Config", 11.5, font=DJ)
+    for i, (n_, c, _) in enumerate(cv):
+        s5 += P(f"M306,{250 + 17 * i} h22", c, 2) + C(317, 250 + 17 * i, 4, c, K, .8) + t(336, 254 + 17 * i, n_, 11.5, 400, K, "start", font=DJ)
+    s5 += star(317, 301, 7) + t(336, 305, "Proposed", 11.5, 400, K, "start", font=DJ)
+    for i, (ttl, sub, rows) in enumerate([("Energy Gain", "Decode Energy", [("DeepSeek-V2-Lite", 2.37), ("Qwen1.5-MoE-A2.7B", 2.85)]), ("Speed-up", "Decode Latency", [("DeepSeek-V2-Lite", 1.81), ("Qwen1.5-MoE-A2.7B", 1.64)])]):
+        xo = 436 + 178 * i
+        s5 += t(xo + 78, 30, ttl, 17, 700) + t(xo + 78, 50, sub, 13.5)
+        s5 += R(xo, 62, 160, 238, "#fff", K, 0, 1.6)
+        for j, (n_, gn) in enumerate(rows):
+            x, d, H_ = xo + 14 + 74 * j, 2.6 + .8 * i + .3 * j, 180
+            s5 += R(x, 300 - H_, 27, H_, G4, K, 0, 1.5) + R(x + 31, round(300 - H_ / gn, 1), 27, round(H_ / gn, 1), CA, K, 0, 1.5, "grow", d)
+            s5 += G(P(f"M{x + 31},{300 - H_} h29", HOT, 1.5, dash="4 3") + P(f"M{x + 44.5},{300 - H_ + 2} V{300 - H_ / gn - 4:.1f}", HOT, 1.8, f"{p}-r"), "fade", d + .5)
+            s5 += t(x + 29, 300 - H_ - 12, f"×{gn:g}", 20, 700, HOT, cls="pop", d=d + .6)
+            s5 += t(x + 29, 317, n_.split("-")[0], 12)
+    s5 += R(464, 334, 290, 24, F2, "none", 0) + R(474, 340, 12, 12, G4, K, 0, 1.3) + t(492, 351, "High-bit Cache-Prior", 13.5, 400, K, "start") + R(636, 340, 12, 12, CA, K, 0, 1.3) + t(654, 351, "SliceMoE", 13.5, 400, K, "start")
 
+    grad = lambda n_, a_, b_: f'<linearGradient id="{p}-{n_}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="{a_}"/><stop offset=".5" stop-color="{b_}"/><stop offset="1" stop-color="{a_}"/></linearGradient>'
+    defs = "<defs>" + grad("gb", CA, "#fff") + grad("gg", "#b8b8b8", "#fff") + grad("gl", "#e0e0e0", "#fff")
+    s1 = defs + "</defs>" + s1
     return svg(p, "SliceMoE: miss penalty, dynamic bit-sliced caching, asymmetric Matryoshka quantization, predictive cache warmup, results", [
         scene("Problem", "MoE models do not fit in DRAM, so most experts stay in Flash. <b>Every miss costs time and energy.</b>", s1, 7500, .9),
         scene("DBSC", "<b>Dynamic Bit-Sliced Caching.</b> Only high-score experts need all bits. The rest run on the MSB slice, so more experts fit.", s2, 10500, .85),
-        scene("AMAT", "<b>Asymmetric Matryoshka Quantization.</b> The low-bit expert is the front part of the high-bit one: no second copy, no calibration.", s3, 10000, .9),
+        scene("AMAT", "<b>Asymmetric Matryoshka Quantization.</b> The low-bit expert is the front part of the high-bit one: no second copy, no calibration.", s3, 10500, .9),
         scene("PCW", "<b>Predictive Cache Warmup.</b> Experts used often in prefill are likely to be used in early decode, so they are kept.", s4, 10500, .9),
         scene("Results", "Accuracy stays near the high-bit model with fewer misses. Gains are for the decode stage, at matched accuracy.", s5, 7500, .9),
     ], 372)
