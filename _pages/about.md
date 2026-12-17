@@ -121,4 +121,3 @@ Email: [yvseon.choi@gmail.com](mailto:yvseon.choi@gmail.com) · CV: [PDF](/files
 
 — Yuseon Choi
 
-<script src="{{ base_path }}/assets/js/visit-track.js" data-site="{{ site.contact.feedpulse_site }}"></script>

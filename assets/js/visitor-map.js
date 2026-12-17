@@ -1,4 +1,4 @@
-/* Contact page: draw home-page visitors by country (read-only; does not count a visit). */
+/* Contact page: draw visitors by country (read-only; counting is in visit-track.js). */
 (function () {
   var box = document.getElementById('vm');
   if (!box) return;

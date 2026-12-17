@@ -1,3 +1,4 @@
 <script type="module" src="{{ base_path }}/assets/js/main.min.js"></script>
 
 {% include analytics.html %}
+{% if site.contact.feedpulse_site and site.contact.feedpulse_site != "" %}<script src="{{ base_path }}/assets/js/visit-track.js" data-site="{{ site.contact.feedpulse_site }}"></script>{% endif %}
